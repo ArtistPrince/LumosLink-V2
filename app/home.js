@@ -1,19 +1,65 @@
 import { loadCodec } from "./codec.js";
 import { registerOffline } from "./offline.js";
+import { formatTime } from "./plan.js";
 import { StreamSender } from "./sender-core.js";
 
-registerOffline(() => { document.getElementById("offline").textContent = "Saved on this device: it now opens without internet"; });
+const $ = (id) => document.getElementById(id);
+registerOffline(() => { $("offline").textContent = "Saved on this device. It now opens without internet."; });
+
+// The wall: flat tiles standing in for the cells of a code. A slow wave crosses it from screen to camera.
+const COLOURS = ["lime", "orange", "sky", "lilac", "mint", "butter", "ink"];
+const SHAPES = [{}, {}, { round: "50%" }, { round: "0 0 100% 0" }, { round: "50% 50% 0 0" }, { round: "0 100% 0 100%" }, { cut: "polygon(0 0, 100% 0, 0 100%)" }, { cut: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" }];
+const PLAN = "26350412 7143 6172 05346271 5031 2640 71526304 1475".replaceAll(" ", ""); // a fixed mix, so it always looks composed
+function wall(box, rows, logo) {
+  const tiles = Array.from({ length: rows * 12 }, (_, i) => {
+    const b = document.createElement("b"), n = +PLAN[i % PLAN.length], s = SHAPES[(n + (i % 5)) % 8], c = COLOURS[(n * 3 + i) % 7];
+    b.style.cssText = `--c:${i % 12};--r:${Math.floor(i / 12)};--k:var(--${c})${s.round ? `;--round:${s.round}` : ""}${s.cut ? `;--cut:${s.cut}` : ""}`;
+    if (i === logo) { b.className = "logo-tile"; b.style.cssText += ";--k:var(--orange);--round:50%;--cut:none"; b.append($("mark").content.cloneNode(true)); }
+    box.append(b);
+    return { b, c: COLOURS.indexOf(c), turn: 0, fixed: i === logo };
+  });
+  return tiles;
+}
+const tiles = wall($("wall"), 3, 16);
+wall($("wall2"), 6, -1);
+let seen = true;
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe($("wall"));
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  let step = 0;
+  // two columns at a time, a quarter turn each, never the whole wall at once: calm to look at
+  setInterval(() => {
+    if (!seen || document.hidden) return;
+    const col = step++ % 16;
+    tiles.forEach((t, i) => {
+      if (t.fixed || i % 12 !== col) return;
+      t.turn += 90;
+      t.b.style.setProperty("--turn", `${t.turn}deg`);
+      if ((i + step) % 3 === 0) { t.c = (t.c + 1) % 7; t.b.style.setProperty("--k", `var(--${COLOURS[t.c]})`); }
+    });
+  }, 260);
+}
+
+const PACES = [["Works with most cameras", 0.63], ["Close up, held still", 1.29], ["Sharp 1080p camera, phone propped up", 1.96]];
+for (const r of document.querySelectorAll("[name=pace]")) r.addEventListener("change", () => {
+  const [name, speed] = PACES[r.value], time = (mb) => { const s = (mb * 1.05) / speed; return s < 600 ? formatTime(s < 60 ? Math.max(1, Math.round(s)) + 0 : s).replace(".0 s", " s") : `${Math.round(s / 60)} min`; };
+  $("pace-name").textContent = name;
+  $("pace-speed").textContent = speed.toFixed(2);
+  for (const [id, mb] of [["a", 5], ["b", 100], ["c", 1000]]) $(`pace-${id}`).textContent = time(mb);
+});
+
+// Says which ways are really open on this copy of the page
+fetch(new URL("../link/", import.meta.url), { cache: "no-store" }).then((r) => r.status === 204, () => false).then((ok) => {
+  $("here").textContent = ok ? "All three ways are ready right now." : "No connection right now, so files will go by light.";
+});
 
 /** Draws one still frame with the real encoder. Never animated here: the moving code flashes. */
 async function drawFrame() {
   await loadCodec();
   const sender = new StreamSender();
-  await sender.open({ blob: new Blob(["LumosLink: files that travel as light. https://lumoslink.vercel.app"]), name: "", mime: "text/plain", text: true });
+  await sender.open({ blob: new Blob(["LumosLink: files that travel as light. https://lumoslink-v2.vercel.app"]), name: "", mime: "text/plain", text: true });
   sender.configure({ tx: 6, ty: 4, planes: 3, rate: 1, fps: 20 });
   const px = new Uint8ClampedArray(await sender.nextFrame());
-  const code = document.getElementById("frame");
+  const code = $("frame");
   code.getContext("2d").putImageData(new ImageData(px, code.width, code.height), 0, 0);
-  document.getElementById("lens").getContext("2d").drawImage(code, 0, 0);
-  document.body.classList.add("drawn");
 }
 drawFrame().catch(() => {}); // decoration only: the page works without it

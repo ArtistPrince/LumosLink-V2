@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LumosLink: transfer files with light</title>
-<meta name="description" content="Send a file from a screen to a camera with moving colour codes. Works offline.">
-<meta name="theme-color" content="#070a11">
+<title>LumosLink: send a file with one scan</title>
+<meta name="description" content="Send a file straight to another device with a QR code or link. Without internet, the screen sends it as light.">
+<meta name="theme-color" content="#f1f1ee">
 <link rel="icon" href="./lumos_logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -13,27 +13,62 @@
 </head>
 <body class="page">
 <header class="top"><a class="brand" href="./"><svg class="logo" viewBox="0 0 543 554.1" width="22" height="22" fill="currentColor" aria-hidden="true"><g transform="translate(-241,789) scale(0.1,-0.1)"><path d="M2410 6513 l0 -1378 103 101 c540 531 1324 986 1984 1153 402 102 850 95 1268 -21 529 -146 1300 -581 1860 -1050 175 -146 212 -184 199 -205 -37 -63 -502 -432 -754 -600 -969 -644 -1785 -844 -2590 -634 -667 174 -1376 581 -1947 1118 l-123 115 0 -1382 0 -1381 1478 4 c1291 3 1491 5 1588 20 1345 194 2240 1124 2355 2446 17 195 7 620 -19 786 -192 1236 -1030 2069 -2262 2249 -217 32 -411 36 -1772 36 l-1368 0 0 -1377z"/><path d="M4945 5906 c-300 -68 -532 -287 -611 -577 -25 -89 -25 -289 0 -378 141 -513 724 -749 1179 -477 405 242 503 778 209 1148 -100 125 -258 229 -417 273 -82 22 -282 29 -360 11z"/></g></svg><span>LumosLink</span></a><nav aria-label="Mode"><a href="./send/">Send</a><a href="./receive/">Receive</a></nav></header>
-<main class="home">
-<section class="intro">
-<h1>Move a file by showing it to a camera</h1>
-<p class="lead">One screen plays the file as moving colour codes. The other device's camera reads them. No Wi-Fi, Bluetooth, pairing or account.</p>
-<div class="actions">
-<a class="go" href="./send/">Send from this screen</a>
-<a class="alt" href="./receive/">Receive with this camera</a>
+<main>
+<section class="open">
+<h1>Scan a code. The file is there.</h1>
+<div>
+<p class="lead">Your file goes straight to the other device over the internet. No internet? The screen plays it as light, and the camera reads it. No cable, no account.</p>
+<div class="actions"><a class="go" href="./send/">Send a file</a><a class="alt" href="./receive/">Receive a file</a></div>
 </div>
-<ul class="facts">
-<li id="offline">Open this page once with internet and it keeps working without it</li>
-<li>Every file is checked against its SHA-256 before you save it</li>
-<li>Nothing is encrypted: any camera that can see the sending screen can read the file</li>
-</ul>
 </section>
-<figure class="scene" aria-label="A laptop screen showing a LumosLink code, with a phone reading it">
-<div class="laptop"><div class="lid"><canvas id="frame" width="244" height="164"></canvas></div><div class="base"></div></div>
-<div class="phone"><div class="lens"><canvas id="lens" width="72" height="112"></canvas></div><div class="phone-bar"></div></div>
-<figcaption>A real code, made by this page. While sending, it changes many times a second</figcaption>
-</figure>
+<div class="wall" aria-hidden="true"><div class="nodes"><i></i><i></i><i></i><i></i></div><div class="tiles" id="wall"></div></div>
+<div class="ends"><span>From this device</span><span>To that one</span></div>
+
+<section class="dark">
+<p class="big">Skip the usual ways</p>
+<ul class="old"><li>Where's the cable?</li><li>Pair it again</li><li>Too big to email</li><li>What's the Wi-Fi password?</li><li>Create an account</li><li>Waiting for the upload</li><li>Wrong plug</li><li>No signal here</li><li>Storage is full</li></ul>
+<p class="big">Scan once and it moves</p>
+</section>
+
+<h2 class="head">It takes the fastest way through</h2>
+<div class="paths">
+<article class="path" style="--k:var(--lilac)"><div>
+<h3>Over the internet</h3><p>Scan the QR code or open the link, even from another city. The file goes from one device to the other without being stored on the way.</p>
+<ul><li>Encrypted between the two devices</li><li>Some networks block direct connections. Then light steps in</li></ul></div>
+<div class="art"><svg viewBox="0 0 440 300" aria-hidden="true"><circle cx="220" cy="150" r="112"/><g fill="none" stroke="#c3b8ff" stroke-width="7"><ellipse cx="220" cy="150" rx="46" ry="112"/><path d="M108 150h224M124 95h192M124 205h192"/></g><rect x="10" y="118" width="64" height="64"/><path d="M366 118h64v32a32 32 0 0 1-64 0z"/><path d="M74 150h34M332 150h34" stroke="#0c0c0b" stroke-width="12"/><circle cx="220" cy="38" r="13" fill="#fff"/><circle cx="295" cy="205" r="13" fill="#fff"/></svg></div></article>
+<article class="path" style="--k:var(--orange)"><div>
+<h3>On the same Wi-Fi or hotspot</h3><p>The same QR code, but the file never leaves your network. The shorter way is picked by itself.</p>
+<ul><li>No settings to choose</li><li>Internet is only needed for the first hello</li></ul></div>
+<div class="art"><svg viewBox="0 0 440 300" aria-hidden="true"><rect x="20" y="70" width="180" height="130"/><rect x="0" y="212" width="220" height="18"/><rect x="330" y="60" width="90" height="170" rx="14"/><path d="M225 150h80" stroke="#0c0c0b" stroke-width="14"/><path d="M290 118l40 32-40 32z"/><g fill="#cbf04a"><rect x="40" y="90" width="45" height="45"/><circle cx="152" cy="112" r="22"/><path d="M40 180v-45h45z"/></g><g fill="#fff"><rect x="85" y="135" width="45" height="45"/><rect x="348" y="84" width="54" height="54"/></g><path fill="#cbf04a" d="M348 138h54a54 54 0 0 1-54 54z"/></svg></div></article>
+<article class="path" style="--k:var(--lime)"><div>
+<h3>With no network at all</h3><p>The screen plays the file as moving colour codes and the camera reads them. It also finishes the job if a connection fails part way.</p>
+<ul><li>Works in flight mode once the page is saved</li><li>Keeps everything that already arrived</li></ul></div>
+<div class="art"><canvas id="frame" width="244" height="164" role="img" aria-label="A real LumosLink code made by this page"></canvas></div></article>
+</div>
+<p class="now" id="here">Which ways are open depends on where this page is hosted.</p>
+
+<h2 class="head">Made for files you care about</h2>
+<div class="cards">
+<article class="fact" style="--k:var(--sky)"><h3>Any size</h3><p>Large files go to browser storage, up to the space you have free.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><rect y="80" width="24" height="24"/><rect x="34" y="60" width="44" height="44"/><rect x="88" y="34" width="70" height="70"/><rect x="168" width="104" height="104"/></svg></article>
+<article class="fact" style="--k:var(--orange)"><h3>Checked before you save</h3><p>Every file is compared with its SHA-256 fingerprint.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 52h26v26h26v26H26V78H0zM52 78V52h26V26h26V0h26v26h-26v26H78v26z"/></svg></article>
+<article class="fact" style="--k:var(--butter)"><h3>Opens without internet</h3><p id="offline">Open this page once and it stays on your device.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 104a52 104 0 0 1 104 0zM104 104a52 104 0 0 1 104 0z"/><circle cx="252" cy="60" r="44"/></svg></article>
+<article class="fact" style="--k:var(--mint)"><h3>Look away, come back</h3><p>Any missed piece is replaced by a later one, so you never start over.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><circle cx="52" cy="52" r="52"/><path d="M122 0a52 52 0 0 1 0 104zM192 0a52 52 0 0 1 0 104zM262 0a52 52 0 0 1 0 104z"/></svg></article>
+<article class="fact" style="--k:var(--lilac)"><h3>No account, no upload</h3><p>Your file is never stored on a server. Only a short encrypted hello passes through one.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M52 0l52 52-52 52L0 52zM164 0l52 52-52 52-52-52z"/></svg></article>
+<article class="fact" style="--k:var(--card)"><h3>Light can be seen by others</h3><p>That's only true for light, which isn't encrypted. The QR code and link are private to whoever has them.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 52Q84-52 168 52Q84 156 0 52z"/><circle cx="84" cy="52" r="27" fill="#fff"/><circle cx="84" cy="52" r="12"/></svg></article>
+</div>
+
+<h2 class="head">How fast is light?</h2>
+<fieldset class="pick" aria-label="Speed setting"><label><input type="radio" name="pace" value="0" checked><span>Steady</span></label><label><input type="radio" name="pace" value="1"><span>Fast</span></label><label><input type="radio" name="pace" value="2"><span>Fastest</span></label></fieldset>
+<div class="speedy" aria-live="polite">
+<div><h3 id="pace-name">Works with most cameras</h3><p class="big"><span id="pace-speed">0.63</span> <small>MB a second</small></p></div>
+<div><h3>How long that takes</h3><dl><div><dt>A 5 MB photo</dt><dd id="pace-a">8 s</dd></div><div><dt>A 100 MB video</dt><dd id="pace-b">2 min 47 s</dd></div><div><dt>A 1 GB film</dt><dd id="pace-c">28 min</dd></div></dl></div>
+</div>
+<p class="under">From a simulation with a 1080p camera, not measured on phones yet. The Send page has a speed test for your own devices.</p>
+
+<section class="end"><div class="tiles" id="wall2" aria-hidden="true"></div><div><h2>Got a screen and a camera?</h2><p>That's everything you need.</p><div class="actions"><a class="go" href="./send/">Send a file</a><a class="alt" href="./receive/">Receive a file</a></div></div></section>
 </main>
-<footer class="foot">LumosLink 2.0 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
+<footer class="foot">LumosLink 2.1 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
 <script type="module" src="./app/home.js"></script>
+<template id="mark"><svg viewBox="0 0 543 554.1" fill="currentColor" aria-hidden="true"><g transform="translate(-241,789) scale(0.1,-0.1)"><path d="M2410 6513 l0 -1378 103 101 c540 531 1324 986 1984 1153 402 102 850 95 1268 -21 529 -146 1300 -581 1860 -1050 175 -146 212 -184 199 -205 -37 -63 -502 -432 -754 -600 -969 -644 -1785 -844 -2590 -634 -667 174 -1376 581 -1947 1118 l-123 115 0 -1382 0 -1381 1478 4 c1291 3 1491 5 1588 20 1345 194 2240 1124 2355 2446 17 195 7 620 -19 786 -192 1236 -1030 2069 -2262 2249 -217 32 -411 36 -1772 36 l-1368 0 0 -1377z"/><path d="M4945 5906 c-300 -68 -532 -287 -611 -577 -25 -89 -25 -289 0 -378 141 -513 724 -749 1179 -477 405 242 503 778 209 1148 -100 125 -258 229 -417 273 -82 22 -282 29 -360 11z"/></g></svg></template>
 </body>
 </html>

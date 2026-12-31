@@ -21,13 +21,14 @@ function mailbox(req, res, id) {
   for (const [k, v] of boxes) if (v.at < Date.now() - KEEP) boxes.delete(k);
   if (!id) return end(req.method === "GET" ? 204 : 405);
   if (req.method === "GET") { const v = boxes.get(id); boxes.delete(id); return v ? end(200, v.body) : end(204); }
-  if (req.method !== "POST") return end(405);
+  const replace = req.method === "PUT"; // a newer try takes the place of an unread one
+  if (req.method !== "POST" && !replace) return end(405);
   const parts = [];
   let n = 0;
   req.on("data", (d) => { n += d.length; if (n <= 8192) parts.push(d); });
   req.on("end", () => {
     if (n > 8192) return end(413);
-    if (boxes.has(id)) return end(409);
+    if (boxes.has(id) && !replace) return end(409);
     if (boxes.size >= 500) return end(503);
     boxes.set(id, { at: Date.now(), body: Buffer.concat(parts) });
     end(201);
@@ -38,7 +39,7 @@ export function handler(req, res) {
   let p;
   try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { p = "/bad"; }
   const send = (code, type, body) => { res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-cache" }); res.end(req.method === "HEAD" ? undefined : body); };
-  const letter = /^\/link\/([\w-]{22})?$/.exec(p);
+  const letter = /^\/link\/(?:([\w-]{22})\/?)?$/.exec(p);
   if (letter) return mailbox(req, res, letter[1]);
   if (!PUBLIC.test(p) || p.includes("..")) return send(404, "text/plain", "Not found");
   let file = path.join(root, p);

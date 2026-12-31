@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LumosLink: send</title>
 <meta name="description" content="Send a file from a screen to a camera with moving colour codes. Works offline.">
-<meta name="theme-color" content="#070a11">
+<meta name="theme-color" content="#f1f1ee">
 <link rel="icon" href="../lumos_logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -15,7 +15,7 @@
 <header class="top"><a class="brand" href="../"><svg class="logo" viewBox="0 0 543 554.1" width="22" height="22" fill="currentColor" aria-hidden="true"><g transform="translate(-241,789) scale(0.1,-0.1)"><path d="M2410 6513 l0 -1378 103 101 c540 531 1324 986 1984 1153 402 102 850 95 1268 -21 529 -146 1300 -581 1860 -1050 175 -146 212 -184 199 -205 -37 -63 -502 -432 -754 -600 -969 -644 -1785 -844 -2590 -634 -667 174 -1376 581 -1947 1118 l-123 115 0 -1382 0 -1381 1478 4 c1291 3 1491 5 1588 20 1345 194 2240 1124 2355 2446 17 195 7 620 -19 786 -192 1236 -1030 2069 -2262 2249 -217 32 -411 36 -1772 36 l-1368 0 0 -1377z"/><path d="M4945 5906 c-300 -68 -532 -287 -611 -577 -25 -89 -25 -289 0 -378 141 -513 724 -749 1179 -477 405 242 503 778 209 1148 -100 125 -258 229 -417 273 -82 22 -282 29 -360 11z"/></g></svg><span>LumosLink</span></a><nav aria-label="Mode"><a href="../send/" aria-current="page">Send</a><a href="../receive/">Receive</a></nav></header>
 <main class="tool" id="setup">
 <h1>Send</h1>
-<p class="sub">Pick what to send, then point the other device's camera at this screen</p>
+<p class="sub">Pick something, then scan the code with the other device or share the link</p>
 <div class="split">
 <div>
 <div class="tabs" role="tablist" aria-label="What to send">
@@ -23,13 +23,13 @@
 <button type="button" role="tab" data-tab="text" aria-selected="false">Text</button>
 <button type="button" role="tab" data-tab="test" aria-selected="false">Speed test</button>
 </div>
-<section id="pane-file"><label class="drop" id="drop"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><strong>Choose a file</strong><span>Any size, or drop it here. It stays on this device until a camera reads it.</span><input id="file" type="file"></label></section>
+<section id="pane-file"><label class="drop" id="drop"><svg viewBox="0 0 400 300" aria-hidden="true"><path fill="#ff8f63" d="M100 0h100v100a100 100 0 0 1-100-100z"/><rect x="200" width="100" height="100" fill="#0c0c0b"/><path fill="#bfe2ff" d="M300 0h100v100H300z"/><circle cx="350" cy="50" r="50" fill="#fff"/><path fill="#fff" d="M200 100h100v100z"/><circle cx="350" cy="150" r="50" fill="#ff8f63"/><path fill="#0c0c0b" d="M300 200h100v100a100 100 0 0 1-100-100z"/></svg><strong>Choose a file</strong><span>Any size, or drop it here. It goes straight to the other device and is never stored on a server.</span><input id="file" type="file"></label></section>
 <section id="pane-text" class="pane" hidden><textarea id="text" rows="7" placeholder="Paste or type the text to send" aria-label="Text to send"></textarea><button type="button" class="go" id="send-text">Send text</button></section>
 <section id="pane-test" class="pane" hidden><p>Plays test data at each setting for 8 seconds. Open Receive on the other device first: it lists the speed of every setting and marks the fastest.</p><button type="button" class="go" id="run-test">Start speed test</button></section>
 <p class="status" id="status" role="status"></p>
 </div>
 <div>
-<fieldset class="presets" id="presets"><legend>Speed</legend>
+<fieldset class="presets" id="presets"><legend>Speed of the light</legend>
 <label><input type="radio" name="preset" value="12,20" checked><span><strong>Steady</strong><small>Works with most cameras</small></span></label>
 <label><input type="radio" name="preset" value="16,20"><span><strong>Fast</strong><small>Close up, held still</small></span></label>
 <label><input type="radio" name="preset" value="18,30"><span><strong>Fastest</strong><small>Sharp 1080p camera, phone propped up</small></span></label>
@@ -48,11 +48,24 @@
 </div>
 </div>
 </main>
+<main id="pair" hidden>
+<div class="pair-code"><canvas id="pair-qr" width="33" height="33" role="img" aria-label="QR code that opens the receiving page"></canvas></div>
+<div class="pair-side">
+<h1>Scan this, or share the link</h1>
+<p class="sub" id="pair-what"></p>
+<p>Use the other device's normal camera app. The file goes straight there over the internet, or over your Wi-Fi if both are on it.</p>
+<div class="pair-row"><input id="pair-link" type="text" readonly aria-label="Link for the other device"><button type="button" class="go" id="pair-copy">Copy link</button><button type="button" id="pair-share" hidden>Share</button></div>
+<div class="progress" aria-hidden="true"><div id="pair-fill"></div></div>
+<p class="hint" id="pair-now" role="status"></p>
+<p class="note">Keep this page open. If the connection fails, light takes over by itself.</p>
+<div class="actions"><button type="button" id="use-light">Use light instead</button><button type="button" id="pair-stop">Cancel</button></div>
+</div>
+</main>
 <div id="player" hidden>
 <div id="field"><div id="paper"><canvas id="code" width="16" height="16"></canvas></div></div>
 <div class="bar"><span id="now"></span><button type="button" id="full">Full screen</button><button type="button" id="tune">Settings</button><button type="button" id="stop">Stop</button></div>
 </div>
-<footer class="foot">LumosLink 2.0 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
+<footer class="foot">LumosLink 2.1 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
 <script type="module" src="../app/send.js"></script>
 </body>
 </html>

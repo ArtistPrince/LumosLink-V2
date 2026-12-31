@@ -1,5 +1,6 @@
 import { fitGrid, formatBytes, formatTime, PAYLOAD } from "./plan.js";
-import { LinkSender, toBytes } from "./link.js";
+import { LinkSender, newSecret, reachable, toBytes } from "./link.js";
+import { qr } from "./qr.js";
 import { keepAwake, registerOffline } from "./offline.js";
 
 const $ = (id) => document.getElementById(id);
@@ -27,23 +28,62 @@ let loopId = 0;
 let net = null; // {bytes, at, speed} while the network carries data
 let netN = 0;
 const netWaits = new Map();
-const link = new LinkSender({
+let mode = "light"; // "pair" shows a QR code and link, "light" plays the file
+let secret = "";
+const calls = (name) => ({
   show: (bytes) => worker.postMessage({ type: "link", epoch, bytes }),
   begin: (need) => worker.postMessage({ type: "net-start", epoch, need: { sid: need.sid, bits: need.bits && toBytes(need.bits) } }),
   batch: () => new Promise((r) => { netWaits.set(++netN, r); worker.postMessage({ type: "net", epoch, n: netN }); }),
   state: (s, bytes) => {
-    if (s === "on") net = { bytes: 0, at: performance.now(), speed: 0 };
-    else if (s === "lost") net = null;
-    else if (s === "moving" && net) net.speed = bytes / ((performance.now() - net.at) / 1000);
-    else if (s === "done") { stop(); epoch++; status("Done. The other device has everything.");}
+    if (s === "on") { net = { at: performance.now(), speed: 0 }; (name === "far" ? near : far).stop(); say("Connected. Sending now."); }
+    else if (s === "joining") say("Someone opened the link. Connecting…");
+    else if (s === "moving" && net) {
+      net.speed = bytes / ((performance.now() - net.at) / 1000);
+      const share = Math.min(1, bytes / info.meta.size);
+      $("pair-fill").style.width = `${share * 100}%`;
+      say(`${Math.floor(share * 100)}% sent, ${formatBytes(net.speed)}/s`);
+    } else if (s === "done") { stop(); epoch++; status("Done. The other device has everything.", "good"); }
+    else if (s === "lost" || (s === "failed" && mode === "pair")) { // the light takes over; the network keeps trying underneath
+      net = null;
+      $("pair-fill").style.width = "0";
+      if (mode === "pair") useLight();
+      else useNetwork();
+    }
   },
 });
+const far = new LinkSender(calls("far")); // introduced by the link or QR code
+const near = new LinkSender(calls("near")); // introduced by the light
+const say = (text) => { $("pair-now").textContent = text; };
+const mayUse = () => source && !source.test && $("network").value === "auto";
 function useNetwork() {
-  if (source && !source.test && $("network").value === "auto") link.start();
-  else link.stop();
+  if (!mayUse()) { far.stop(); near.stop(); return; }
+  far.host(secret);
+  if (mode === "light") near.start();
+}
+function showPair() {
+  const url = new URL(`../receive/#${secret}`, location.href).href, m = qr(url), c = $("pair-qr"), n = m.length + 8;
+  c.width = c.height = n;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, n, n);
+  g.fillStyle = "#0c0c0b";
+  m.forEach((row, y) => row.forEach((on, x) => on && g.fillRect(x + 4, y + 4, 1, 1)));
+  $("pair-link").value = url;
+  $("pair-what").textContent = `${info.meta.name || "Text"}, ${formatBytes(info.meta.originalSize)}`;
+  say("Waiting for the other device");
+  document.body.classList.add("pairing");
+  $("pair").hidden = false;
+  window.scrollTo(0, 0);
+  keepAwake(true);
+}
+function hidePair() { document.body.classList.remove("pairing"); $("pair").hidden = true; }
+function useLight() {
+  mode = "light";
+  hidePair();
+  if (!playing) play();
+  useNetwork();
 }
 
-const status = (text, bad = false) => { $("status").textContent = text; $("status").classList.toggle("bad", bad); };
+const status = (text, kind = "") => { $("status").textContent = text; $("status").className = `status ${kind === true ? "bad" : kind}`; };
 const slots = (g, planes) => (g.tx * g.ty - 4) * planes;
 
 function settings() {
@@ -70,7 +110,8 @@ function estimate() {
 function start(what) {
   stop();
   source = what;
-  epoch++;
+  secret = newSecret();
+  const mine = ++epoch;
   if (!worker) {
     worker = new Worker(new URL("./send-worker.js", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }) => onWorker(data);
@@ -78,7 +119,9 @@ function start(what) {
   }
   status("Preparing…");
   worker.postMessage({ type: "open", epoch, source: what });
-  configure();
+  // the internet comes first; without it, the light starts at once
+  mode = "light";
+  (mayUse() ? reachable() : Promise.resolve(false)).then((ok) => { if (epoch !== mine) return; if (ok) mode = "pair"; configure(); });
 }
 
 function configure() {
@@ -100,9 +143,9 @@ function onWorker(m) {
     // a new stream id means new packets, so the network copy has to begin again too
     const fresh = info?.sid !== m.sid;
     info = m;
-    if (fresh) { net = null; useNetwork(); }
+    if (fresh) { net = null; if (mode === "pair") showPair(); useNetwork(); }
     ask();
-    if (!playing) play();
+    if (!playing && mode === "light") play();
   } else if (m.type === "net") {
     netWaits.get(m.n)?.(m.list);
     netWaits.delete(m.n);
@@ -175,7 +218,9 @@ function play() {
 
 function stop() {
   playing = false;
-  link.stop();
+  far.stop();
+  near.stop();
+  hidePair();
   for (const r of netWaits.values()) r(null);
   netWaits.clear();
   net = null;
@@ -240,6 +285,15 @@ $("send-text").addEventListener("click", () => {
   start({ blob: new Blob([text]), name: "", mime: "text/plain", text: true });
 });
 $("run-test").addEventListener("click", runLadder);
+$("use-light").addEventListener("click", useLight);
+$("pair-stop").addEventListener("click", () => { stop(); epoch++; status("Stopped."); });
+$("pair-copy").addEventListener("click", () => {
+  const b = $("pair-copy");
+  $("pair-link").select();
+  navigator.clipboard.writeText($("pair-link").value).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy link"; }, 2000); }, () => say("Select the link and copy it"));
+});
+if (navigator.share) $("pair-share").hidden = false;
+$("pair-share").addEventListener("click", () => navigator.share({ title: "A file for you", url: $("pair-link").value }).catch(() => {}));
 $("stop").addEventListener("click", () => { stop(); epoch++; status("Stopped."); });
 $("full").addEventListener("click", () => {
   if (document.fullscreenElement) document.exitFullscreen();

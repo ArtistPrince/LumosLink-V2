@@ -1,5 +1,5 @@
 import { advice, fillShare, nextExposure } from "./advice.js";
-import { LinkReceiver, toText } from "./link.js";
+import { LinkReceiver, isSecret, toText } from "./link.js";
 import { keepAwake, registerOffline } from "./offline.js";
 import { formatBytes, formatTime } from "./plan.js";
 
@@ -34,11 +34,39 @@ const tests = new Map(); // stream id -> speed test row
 // The network path. While it delivers, the camera only glances at the screen; if it stops, the camera takes over again.
 const NET_QUIET = 1200;
 const onNetwork = () => netAt > 0 && performance.now() - netAt < NET_QUIET;
-const link = new LinkReceiver({
+const calls = (name) => ({
   need: () => new Promise((r) => { asking = r; store.postMessage({ type: "finished" }); }),
   packets: (data) => { netAt = performance.now(); firstData ||= netAt; store.postMessage({ type: "net", data }, [data]); },
-  state: (s) => { if (s === "lost") netAt = 0; },
+  state: (s) => {
+    if (s === "on") { trying = false; status("Connected. Receiving."); return; }
+    netAt = 0;
+    if (name !== "far" || finished) return;
+    trying = false;
+    // light takes over: open the camera, while the network keeps trying
+    if (stream || opening) return;
+    status("No connection right now, still trying. If the sending screen is in front of you, point this camera at it.");
+    opening = true;
+    start(true).finally(() => { opening = false; });
+  },
 });
+let trying = false;
+let opening = false;
+const near = new LinkReceiver(calls("near")); // introduced by the light
+const far = new LinkReceiver(calls("far")); // introduced by a link or QR code
+function openLink(secret) {
+  makeWorkers();
+  trying = true;
+  status("Connecting to the other device…");
+  $("stage").hidden = true;
+  $("live").hidden = false;
+  $("view").hidden = true;
+  $("steps").hidden = true;
+  $("path").textContent = "connecting";
+  startedAt = performance.now();
+  keepAwake(true);
+  ui = setInterval(refresh, 250);
+  far.join(secret);
+}
 
 const status = (text, cls = "") => { $("status").textContent = text; $("status").className = `status ${cls}`; };
 
@@ -101,9 +129,9 @@ async function listCameras() {
   return !keep && back && track && back.d.deviceId !== track.getSettings().deviceId ? back.d.deviceId : null;
 }
 
-async function start() {
+async function start(quiet) {
   $("start").disabled = true;
-  status("Starting the camera…");
+  if (quiet !== true) status("Starting the camera…");
   makeWorkers();
   let ok = await openCamera();
   if (ok) {
@@ -111,7 +139,9 @@ async function start() {
     if (better) { $("camera").value = better; closeCamera(); await new Promise((r) => setTimeout(r, 600)); ok = await openCamera(); if (!ok) { $("camera").value = ""; ok = await openCamera(); } }
   }
   $("start").disabled = false;
-  if (!ok) return;
+  if (finished) { closeCamera(); return; }
+  if (!ok) { if (quiet === true) $("stage").hidden = false; return; }
+  $("steps").hidden = $("view").hidden = false;
   $("start").hidden = $("stage").hidden = true;
   $("live").hidden = false;
   startedAt = performance.now();
@@ -190,8 +220,8 @@ function drawMap(tiles, tx, ty, planes) {
 }
 
 function onStore(e) {
-  if (e.type === "link") { link.read(e.packet); return; }
-  if (e.type === "stored") { link.stored(e.n); return; }
+  if (e.type === "link") { if (!far.first) near.read(e.packet); return; }
+  if (e.type === "stored") { (far.first ? far : near).stored(e.n); return; }
   if (e.type === "finished") { asking?.({ sid: e.sid, bits: e.bits && toText(e.bits) }); asking = null; return; }
   if (e.type === "progress") {
     const now = performance.now();
@@ -212,7 +242,8 @@ function onStore(e) {
 
 function finish(e) {
   finished = true;
-  link.done();
+  far.done();
+  near.done();
   clearInterval(ui);
   closeCamera();
   keepAwake(false);
@@ -237,7 +268,7 @@ function finish(e) {
   else if (mime.startsWith("video/")) add("video", { src: url, controls: true, playsInline: true });
   add("a", { className: "go", href: url, download: e.meta.name || "file", textContent: `Save ${e.meta.name || "file"}` });
   again();
-  function again() { const b = add("button", { type: "button", textContent: "Receive another" }); b.onclick = () => location.reload(); }
+  function again() { const b = add("button", { type: "button", textContent: "Receive another" }); b.onclick = () => location.replace(location.pathname); }
 }
 
 function refresh() {
@@ -251,8 +282,8 @@ function refresh() {
     found: now - lastFound < 1000 && hits.length > 0, waited: (now - Math.max(startedAt, lastFound)) / 1000, planes, ok, px: avg((r) => r.stats[0]), white: avg((r) => r.stats[11]),
     fill: last ? fillShare(last.stats.slice(12, 20), last.w, last.h) : 0, blend: hits.some((r) => r.stats[22] > r.stats[21] * 0.8) && hits.some((r) => r.stats[22] < r.stats[21] * 0.2),
   };
-  $("hint").textContent = onNetwork() ? "Using the network, which is faster. Light takes over by itself if it drops." : advice(view);
-  $("path").textContent = onNetwork() ? "by network" : "by light";
+  $("hint").textContent = onNetwork() ? "Using the network, which is faster. Light takes over by itself if it drops." : !stream ? (trying ? "Keep the sending page open." : "Looking for the other device.") : advice(view);
+  $("path").textContent = onNetwork() ? "by network" : stream ? "by light" : "connecting";
   let speed = 0;
   if (rates.length > 1) { const [a, b] = [rates[0], rates[rates.length - 1]]; if (now - b[0] < 1500 && b[0] - a[0] > 600) speed = ((b[1] - a[1]) * prog.T) / ((b[0] - a[0]) / 1000); }
   $("rate").textContent = speed || !rates.length || now - rates[0][0] > 1500 ? `${formatBytes(speed)}/s` : "Measuring…";
@@ -304,6 +335,9 @@ function showTests() {
 }
 
 $("start").addEventListener("click", start);
+const given = location.hash.slice(1);
+if (isSecret(given)) openLink(given);
+window.addEventListener("hashchange", () => { if (isSecret(location.hash.slice(1))) location.reload(); });
 for (const id of ["camera", "quality", "capfps"]) $(id).addEventListener("change", async () => { if (stream && (await openCamera())) loop(++cycle); });
 $("exposure").addEventListener("change", () => { if ($("exposure").value === "off" && track) { exposure = null; track.applyConstraints({ advanced: [{ exposureMode: "continuous" }] }).catch(() => {}); } });
 $("clear").addEventListener("click", () => { makeWorkers(); store.postMessage({ type: "clear" }); });

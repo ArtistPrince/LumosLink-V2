@@ -4,13 +4,14 @@ const note = (o) => post("log", JSON.stringify({ role: q.get("role"), at: Date.n
 addEventListener("error", (e) => note({ error: e.message }));
 addEventListener("unhandledrejection", (e) => note({ error: String(e.reason) }));
 const hex = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
-const cut = +q.get("cut") * 1e6, all = [];
+const cut = +q.get("cut") * 1e6, mode = q.get("mode"), all = [];
 let sent = 0;
 const Real = RTCPeerConnection;
 globalThis.RTCPeerConnection = class extends Real { constructor(c) { super({ ...c, iceServers: [] }); all.push(this); } }; // stay inside this computer
 const send = RTCDataChannel.prototype.send;
 RTCDataChannel.prototype.send = function (d) {
-  if (typeof d !== "string") { sent += d.byteLength; if (cut && sent > cut && !globalThis.gone) { globalThis.gone = true; note({ cut: true }); fetch("/box/offline", { method: "POST", body: "1" }); for (const p of all) p.close(); } }
+  if (typeof d !== "string") { sent += d.byteLength; if (mode === "stall" && sent > cut) return; // the line goes quiet without closing
+    if (cut && sent > cut && !globalThis.gone) { globalThis.gone = true; note({ cut: true }); fetch("/box/offline", { method: "POST", body: "1" }); for (const p of all) p.close(); } }
   return send.call(this, d);
 };
 const start = () => {
@@ -23,6 +24,12 @@ const start = () => {
       d.items.add(new File([b], "random.bin"));
       document.getElementById("file").files = d.files;
       document.getElementById("file").dispatchEvent(new Event("change"));
+      const ready = setInterval(() => {
+        if (!document.body.classList.contains("pairing")) return;
+        clearInterval(ready);
+        if (["link", "linkdrop", "stall"].includes(mode)) post("url", document.getElementById("pair-link").value);
+        else document.getElementById("use-light").click();
+      }, 50);
       const c = document.getElementById("code");
       let busy = false;
       setInterval(async () => {
@@ -35,7 +42,7 @@ const start = () => {
         busy = false;
       }, 45);
     });
-  } else document.getElementById("start").click();
+  } else if (location.hash.length < 2) document.getElementById("start").click();
 };
 if (q.get("role") === "recv") {
   const c = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 }), g = c.getContext("2d", { alpha: false }), s = document.createElement("canvas");
@@ -55,8 +62,8 @@ if (q.get("role") === "recv") {
     } })();
     return c.captureStream(30);
   };
-  const seen = { network: 0, light: 0 };
-  setInterval(() => { if (!document.getElementById("live").hidden) seen[document.getElementById("path").textContent.slice(3)]++; }, 100);
+  const seen = { network: 0, light: 0, connecting: 0 };
+  setInterval(() => { if (!document.getElementById("live").hidden) seen[document.getElementById("path").textContent.replace("by ", "")]++; }, 100);
   new MutationObserver(async () => {
     const a = document.querySelector("#result a");
     if (a && !globalThis.told) { globalThis.told = true; const sum = await hex(await (await fetch(a.href)).arrayBuffer()); note({ got: sum, status: document.getElementById("status").textContent, seen }); }

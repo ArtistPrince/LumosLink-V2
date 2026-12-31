@@ -1,9 +1,9 @@
-# Only the finished website is uploaded
+# Only the finished website and its mailbox are uploaded
 .github
 bench
 codec
 docs
 tests
 *.md
-package.json
+/package.json
 serve.mjs

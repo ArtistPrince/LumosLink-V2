@@ -4,7 +4,8 @@ import fs from "node:fs";
 import http from "node:http";
 import test from "node:test";
 import { loadCodec } from "../app/codec.js";
-import { LinkParts, packLink, seal, toBytes, toText, unseal } from "../app/link.js";
+import { isSecret, LinkParts, newSecret, packLink, seal, toBytes, toText, unseal } from "../app/link.js";
+import { qr } from "../app/qr.js";
 import { chunkFor, makePlan, parseMeta, PAYLOAD } from "../app/plan.js";
 import { StreamSender } from "../app/sender-core.js";
 import { MemoryDisk, StreamStore } from "../app/store-core.js";
@@ -75,7 +76,21 @@ test("the mailbox gives a letter out once and refuses large or repeated ones", a
   assert.equal(await post(id, "y"), 409);
   assert.equal(await (await fetch(at + id)).text(), "x");
   assert.equal((await fetch(at + id)).status, 204);
+  const put = (i, body) => fetch(`${at}${i}/`, { method: "PUT", body }).then((r) => r.status);
+  assert.equal(await put(id, "old"), 201);
+  assert.equal(await put(id, "new"), 201);
+  assert.equal(await (await fetch(`${at}${id}/`)).text(), "new");
   assert.equal(await post("b".repeat(22), "z".repeat(9000)), 413);
   assert.equal(await post("short", "x"), 404);
   s.close();
 });
+
+test("a QR code has the right size and patterns, and refuses text that does not fit", () => {
+  const m = qr("https://lumoslink-v2.vercel.app/receive/#abcdefghijklmnopqrstuv");
+  assert.equal(m.length, 37);
+  assert.ok(m.every((r) => r.length === 37));
+  for (const [x, y] of [[0, 0], [30, 0], [0, 30]]) assert.ok(m[y][x] && m[y + 3][x + 3] && !m[y + 1][x + 1]);
+  assert.throws(() => qr("x".repeat(214)));
+});
+
+test("link secrets", () => { const s = newSecret(); assert.ok(isSecret(s)); assert.ok(!isSecret(`${s}x`) && !isSecret("")); assert.notEqual(s, newSecret()); });

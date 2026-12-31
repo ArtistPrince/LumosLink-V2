@@ -1,6 +1,9 @@
-// The network path. Light introduces the two devices, then WebRTC carries the same packets the light carries.
-// If any step fails nothing is lost: the light keeps playing and the receiver keeps whatever arrived.
+// The network path: WebRTC carries the same packets the light carries, so either can finish what the other began.
 //
+// Introduced by a link or an ordinary QR code (the main way). Both hold one secret; the mailbox sees only its hash:
+//   receiver --mailbox--> offer      sender --mailbox--> answer, both encrypted with a key made from the secret
+//
+// Introduced by the light itself, when the other camera is already watching the coloured code:
 //   sender screen --light--> offer, one-time id and key
 //   receiver --/link/<id>--> answer, encrypted with that key, so the mailbox cannot read or change it
 //   sender <==WebRTC==> receiver
@@ -11,6 +14,7 @@ const RTC = { iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] };
 const HIGH = 2 << 20; // bytes waiting in one connection
 const WINDOW = 16 << 20; // bytes sent but not yet stored by the receiver
 const OPEN_MS = 12000;
+const STALL_MS = 12000; // nothing stored for this long means the connection is not working
 export const LINK = 2; // first byte of a link packet; file descriptions use 1
 const HEAD = 7;
 
@@ -58,7 +62,21 @@ export async function seal(raw, text) {
 }
 export const unseal = async (raw, b) => td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.subarray(0, 12) }, await cipherKey(raw, "decrypt"), b.subarray(12)));
 
-const box = (id) => new URL(`../link/${id}`, import.meta.url);
+const box = (id) => new URL(id ? `../link/${id}/` : "../link/", import.meta.url);
+const hash = async (word, secret) => new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(`lumoslink ${word} ${secret}`)));
+/** One secret gives two mailbox names and a key. The names say nothing about the key. */
+async function room(secret) {
+  const [a, b, key] = await Promise.all(["offer", "answer", "key"].map((w) => hash(w, secret)));
+  return { offers: toText(a.subarray(0, 16)), answers: toText(b.subarray(0, 16)), key };
+}
+export const newSecret = () => toText(crypto.getRandomValues(new Uint8Array(16)));
+export const isSecret = (s) => /^[\w-]{22}$/.test(s);
+const letter = (id) => fetch(box(id), { cache: "no-store" }).then(async (r) => (r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null), () => null);
+/** Is there a mailbox right now? False when offline and on a plain static host. */
+export async function reachable() {
+  if (!usable() || navigator.onLine === false) return false;
+  try { return (await fetch(box(""), { cache: "no-store", signal: AbortSignal.timeout(4000) })).status === 204; } catch { return false; }
+}
 const usable = () => typeof RTCPeerConnection !== "undefined" && !!globalThis.crypto?.subtle && typeof CompressionStream !== "undefined";
 
 function gathered(pc) {
@@ -67,7 +85,7 @@ function gathered(pc) {
 }
 async function offerOf(pc) { await pc.setLocalDescription(await pc.createOffer()); await gathered(pc); return pc.localDescription.sdp; }
 async function answerOf(pc, sdp) { await pc.setRemoteDescription({ type: "offer", sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc); return pc.localDescription.sdp; }
-const opened = (ch) => new Promise((r, no) => { ch.onopen = r; setTimeout(() => no(new Error("no direct connection")), OPEN_MS); });
+const opened = (ch) => new Promise((r, no) => { if (ch.readyState === "open") return r(); ch.onopen = r; setTimeout(() => no(new Error("no direct connection")), OPEN_MS + 16000); });
 const watch = (pc, lost) => pc.addEventListener("connectionstatechange", () => { if (["failed", "closed", "disconnected"].includes(pc.connectionState)) lost(); });
 
 /**
@@ -92,6 +110,34 @@ export class LinkSender {
       else if (worked === false) fails++;
       this.calls.show(null);
       await sleep(1000);
+    }
+  }
+
+  /** Waits for whoever opens the link with this secret, and again after a lost connection. */
+  async host(secret) {
+    this.stop();
+    if (!usable()) return;
+    const mine = (this.run = {}), { offers, answers, key } = await room(secret);
+    for (let i = 0; this.run === mine; i++) {
+      const b = await letter(offers);
+      if (this.run !== mine) return;
+      if (!b) { await sleep(i < 200 ? 1000 : 3000); continue; }
+      try {
+        const [attempt, sdp] = JSON.parse(await unseal(key, b));
+        this.calls.state("joining");
+        const pc = new RTCPeerConnection(RTC);
+        this.pcs = [pc];
+        const channel = new Promise((r, no) => { pc.ondatachannel = (e) => r(e.channel); setTimeout(() => no(new Error("no direct connection")), OPEN_MS); });
+        channel.catch(() => {});
+        await fetch(box(answers), { method: "PUT", body: await seal(key, JSON.stringify([attempt, await answerOf(pc, sdp)])) });
+        const ch = await channel;
+        await opened(ch);
+        if (this.run !== mine) return;
+        await this.carry(pc, ch, mine);
+      } catch { if (this.run === mine) this.calls.state("failed"); }
+      if (this.run !== mine) return;
+      this.drop();
+      i = 0;
     }
   }
 
@@ -129,6 +175,8 @@ export class LinkSender {
     this.on = true;
     let sent = 0, stored = 0, second = null, needed = false, ended = false;
     return new Promise((over) => {
+      let moved = performance.now();
+      const stall = setInterval(() => { if (sent === stored) moved = performance.now(); if (ended) clearInterval(stall); else if (performance.now() - moved > STALL_MS) lost(); }, 1000);
       const lost = () => { if (ended) return; ended = true; this.on = false; this.wake?.(); if (this.run === mine) this.calls.state("lost"); over(); };
       this.wake = null;
       watch(pc, lost);
@@ -154,7 +202,7 @@ export class LinkSender {
       first.onmessage = async ({ data }) => {
         const m = JSON.parse(data);
         if (m.need) { await this.calls.begin(m.need); needed = true; this.calls.state("on"); go(first); if (second) go(second); }
-        else if (m.stored) { stored = m.stored; this.calls.state("moving", stored); this.wake?.(); }
+        else if (m.stored) { stored = m.stored; moved = performance.now(); this.calls.state("moving", stored); this.wake?.(); }
         else if (m.answer) this.extra?.setRemoteDescription({ type: "answer", sdp: m.answer }).catch(() => {});
         else if (m.done) { ended = true; this.calls.state("done"); over(); }
       };
@@ -201,6 +249,36 @@ export class LinkReceiver {
     this.pcs = [];
     this.first = null;
     this.busy = false;
+  }
+
+  /** Opens the connection a link promises, and keeps trying until everything is here. */
+  async join(secret) {
+    if (!usable()) { this.calls.state("failed"); return; }
+    const { offers, answers, key } = await room(secret);
+    while (!this.ended) {
+      try {
+        const pc = new RTCPeerConnection(RTC), ch = pc.createDataChannel("a"), attempt = newSecret();
+        this.pcs = [pc];
+        const open = opened(ch);
+        open.catch(() => {});
+        const r = await fetch(box(offers), { method: "PUT", body: await seal(key, JSON.stringify([attempt, await offerOf(pc)])) });
+        if (!r.ok) throw new Error("no mailbox");
+        let sdp = null;
+        for (let i = 0; !sdp && i < 30 && !this.ended; i++) {
+          await sleep(500);
+          const b = await letter(answers), a = b && JSON.parse(await unseal(key, b).catch(() => "[]"));
+          if (a?.[0] === attempt) sdp = a[1];
+        }
+        if (!sdp) throw new Error("no answer");
+        await pc.setRemoteDescription({ type: "answer", sdp });
+        await Promise.race([open, sleep(OPEN_MS).then(() => { throw new Error("no direct connection"); })]);
+        await this.carry(pc, ch);
+      } catch { if (!this.ended) this.calls.state("failed"); }
+      if (this.ended) return;
+      for (const p of this.pcs) p.close();
+      this.pcs = [];
+      await sleep(2000);
+    }
   }
 
   carry(pc, first) {
