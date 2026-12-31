@@ -1,6 +1,8 @@
 node_modules/
-dist/
-*.local
+.vercel
+.env*
 .DS_Store
-dist-standalone/
-artifacts/
+bench/ll.so
+# original hand-over files, kept locally only
+/LumosLink-*.zip
+/LumosLink results and research.pdf

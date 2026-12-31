@@ -10,8 +10,8 @@ body:
         them usually can't be acted on.
 
         Before filing: if nothing decodes at all, try dropping the **sender's**
-        bytes/frame to 1465 and tx fps to 24. That fixes most cases, and knowing
-        whether it fixed yours is itself worth reporting.
+        Density to Easy and Frames a second to 10 or 15. Whether that helped is
+        itself worth reporting.
 
   - type: textarea
     id: what-happened
@@ -56,8 +56,8 @@ body:
     id: sender-settings
     attributes:
       label: Sender settings
-      description: From the sender's Transfer settings panel.
-      placeholder: tx fps 60 · bytes/frame 2953 · ECC L · display size 900
+      description: From the Settings panel on the Send page.
+      placeholder: Density Standard · 20 frames a second · 8 colours · Protection Normal
     validations:
       required: true
 
@@ -65,20 +65,17 @@ body:
     id: receiver-settings
     attributes:
       label: Receiver settings and negotiated camera
-      description: >
-        From the Receive settings panel, plus the "camera W×H @ N fps" line it
-        prints underneath — that line is what the camera actually gave you,
-        which is often not what was asked for.
-      placeholder: capture width 1280 · capture fps 60 · 2 workers — camera 1280×960 @ 30 fps (asked 60)
+      description: From the Camera panel, plus the Camera line under Details.
+      placeholder: Picture 1080p · Automatic · Camera 1920 × 1080
     validations:
       required: true
 
   - type: textarea
     id: diagnostics
     attributes:
-      label: Live diagnostics
-      description: Expand "Live diagnostics" on the receiver and paste the numbers.
-      placeholder: capture fps 58 · decode fps 12.4 · goodput 41.2 KB/s · frames new/dup 310/94 · blocks K 179
+      label: Details panel
+      description: Expand "Details" on the Receive page and paste the numbers.
+      placeholder: Pictures a second 30 · Pixels per cell 3.1 · Tiles read green 98% red 91% blue 84%
 
   - type: dropdown
     id: build
@@ -86,8 +83,7 @@ body:
       label: Which build
       options:
         - Hosted site
-        - Standalone lumoslink-receiver.html
-        - Local dev server (npm run dev)
+        - Local dev server (node serve.mjs)
     validations:
       required: true
 

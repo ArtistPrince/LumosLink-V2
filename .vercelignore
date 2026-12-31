@@ -1,0 +1,9 @@
+# Only the finished website is uploaded
+.github
+bench
+codec
+docs
+tests
+*.md
+package.json
+serve.mjs

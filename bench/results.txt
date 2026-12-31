@@ -1,0 +1,50 @@
+new|1080p camera 30 fps, sender 30 fps|{'fill': 0.94, 'txfps': 30, 'capfps': 30, 'ncap': 30} -> {'MBps': 1.962, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 20.192, 'cap': 528, 'eff': 0.804}
+new|1080p camera 60 fps, sender 30 fps|{'fill': 0.94, 'txfps': 30, 'capfps': 60, 'ncap': 30} -> {'MBps': 2.318, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 23.758, 'cap': 528, 'eff': 0.95}
+new|1080p camera 30 fps, sender 20 fps|{'fill': 0.94, 'txfps': 20, 'capfps': 30, 'ncap': 30} -> {'MBps': 1.598, 'px': 2.411, 'perframe': 81312, 'maxMB': 1.626, 'bad': 0, 'ms': 23.124, 'cap': 528, 'eff': 0.983}
+new|1080p camera 60 fps, sender 60 fps|{'fill': 0.94, 'txfps': 60, 'capfps': 60, 'ncap': 30} -> {'MBps': 3.309, 'px': 2.411, 'perframe': 81312, 'maxMB': 4.879, 'bad': 0, 'ms': 25.211, 'cap': 528, 'eff': 0.678}
+new|Density Fast, 1080p 30, sender 20 fps|{'tx': 16, 'ty': 9, 's': 2, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24} -> {'MBps': 1.294, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 17.074, 'cap': 420, 'eff': 1.0}
+new|Heavily smoothed colour, Fast|{'tx': 16, 'ty': 9, 's': 2, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'cblur': 4.0} -> {'MBps': 0.415, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 18.618, 'cap': 420, 'eff': 0.321}
+new|Heavily smoothed colour, Standard|{'tx': 12, 'ty': 6, 's': 3, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'cblur': 4.0} -> {'MBps': 0.615, 'px': 3.522, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 11.829, 'cap': 204, 'eff': 0.979}
+new|Default setting (density Standard, 20 fps), 1080p 30|{'tx': 12, 'ty': 6, 's': 3, 'fill': 0.9, 'txfps': 20, 'capfps': 30, 'ncap': 30} -> {'MBps': 0.628, 'px': 3.447, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 11.232, 'cap': 204, 'eff': 1.0}
+new|30% blurrier lens, Fast|{'tx': 16, 'ty': 9, 's': 2, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'blur': 1.2} -> {'MBps': 0.862, 'px': 2.618, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 20.373, 'cap': 420, 'eff': 0.667}
+new|Dim picture, four times less light, Fast|{'tx': 16, 'ty': 9, 's': 2, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'ewhite': 300} -> {'MBps': 0.873, 'px': 2.618, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 23.095, 'cap': 420, 'eff': 0.675}
+new|Long exposure 16 ms, Fast|{'tx': 16, 'ty': 9, 's': 2, 'fill': 0.92, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'expo': 0.016} -> {'MBps': 1.293, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 23.784, 'cap': 420, 'eff': 1.0}
+new|Phone filmed upside down, Maximum, sender 30|{'fill': 0.94, 'txfps': 30, 'capfps': 30, 'ncap': 24, 'rot': 180.5, 'vary': False} -> {'MBps': 1.92, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 24.596, 'cap': 528, 'eff': 0.787}
+new|Code fills 60% of the picture, Standard|{'tx': 12, 'ty': 6, 's': 3, 'fill': 0.6, 'txfps': 20, 'capfps': 30, 'ncap': 24} -> {'MBps': 0.572, 'px': 2.321, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 12.874, 'cap': 204, 'eff': 0.91}
+base|Original app, camera 30 fps, sender 30 fps|{'txfps': 30, 'capfps': 30, 'secs': 1.0} {'eff': 0.7586206896551724, 'KBpsnew': 58.04437781109446, 'frames': 24, 'shown': 30, 'KBps': 61.2104347826087, 'raw': 70.392, 'px': 4.877837837837838, 'ms': 7.491707801818848}
+new|Tilted view, Standard|{'tx': 12, 'ty': 6, 's': 3, 'fill': 0.8, 'txfps': 20, 'capfps': 30, 'ncap': 24, 'tilt': (0.15, 0.12)} -> {'MBps': 0.628, 'px': 2.9, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 10.966, 'cap': 204, 'eff': 1.0}
+base|Original app, camera 60 fps, sender 60 fps|{'txfps': 60, 'capfps': 60, 'secs': 0.6} {'eff': 0.5714285714285714, 'KBpsnew': 87.44347826086957, 'frames': 22, 'shown': 36, 'KBps': 93.51594202898552, 'raw': 107.54333333333334, 'px': 4.877837837837838, 'ms': 5.337119102478027}
+base|Original app, camera 60 fps, sender 30 fps|{'txfps': 30, 'capfps': 60, 'secs': 0.6} {'eff': 1.0, 'KBpsnew': 76.51304347826088, 'frames': 19, 'shown': 18, 'KBps': 80.76376811594204, 'raw': 92.87833333333334, 'px': 4.877837837837838, 'ms': 6.412148475646973}
+new|4K camera 30 fps, sender 20 fps|{'tx': 25, 'ty': 14, 's': 2, 'fill': 0.94, 'txfps': 20, 'capfps': 30, 'ncap': 14, 'W': 3840, 'H': 2160, 'os': 1, 'blur': 1.0, 'cblur': 2.0, 'ewhite': 600} -> {'MBps': 3.197, 'px': 3.472, 'perframe': 159852, 'maxMB': 3.197, 'bad': 0, 'ms': 54.34, 'cap': 1038, 'eff': 1.0}
+new|4K camera 30 fps, sender 30 fps|{'tx': 25, 'ty': 14, 's': 2, 'fill': 0.94, 'txfps': 30, 'capfps': 30, 'ncap': 14, 'W': 3840, 'H': 2160, 'os': 1, 'blur': 1.0, 'cblur': 2.0, 'ewhite': 600} -> {'MBps': 3.837, 'px': 3.472, 'perframe': 159852, 'maxMB': 4.796, 'bad': 0, 'ms': 62.066, 'cap': 1038, 'eff': 0.8}
+new|4K camera 60 fps, sender 60 fps|{'tx': 25, 'ty': 14, 's': 2, 'fill': 0.94, 'txfps': 60, 'capfps': 60, 'ncap': 14, 'W': 3840, 'H': 2160, 'os': 1, 'blur': 1.0, 'cblur': 2.0, 'ewhite': 600} -> {'MBps': 6.769, 'px': 3.472, 'perframe': 159852, 'maxMB': 9.591, 'bad': 0, 'ms': 60.184, 'cap': 1038, 'eff': 0.706}
+finished
+
+# measured again with the final decoder
+new|1080p camera 30 fps, sender 30 fps -> {'MBps': 1.972, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 22.664, 'cap': 528, 'eff': 0.808}
+new|1080p camera 30 fps, sender 20 fps -> {'MBps': 1.597, 'px': 2.411, 'perframe': 81312, 'maxMB': 1.626, 'bad': 0, 'ms': 21.369, 'cap': 528, 'eff': 0.982}
+new|1080p camera 60 fps, sender 30 fps -> {'MBps': 2.321, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 23.532, 'cap': 528, 'eff': 0.951}
+new|1080p camera 60 fps, sender 60 fps -> {'MBps': 3.309, 'px': 2.411, 'perframe': 81312, 'maxMB': 4.879, 'bad': 0, 'ms': 24.734, 'cap': 528, 'eff': 0.678}
+new|Density Fast, 1080p 30, sender 20 fps -> {'MBps': 1.294, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 18.466, 'cap': 420, 'eff': 1.0}
+new|Heavily smoothed colour, Fast -> {'MBps': 0.42, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 19.701, 'cap': 420, 'eff': 0.325}
+new|Heavily smoothed colour, Standard -> {'MBps': 0.615, 'px': 3.522, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 11.605, 'cap': 204, 'eff': 0.978}
+new|Default setting (density Standard, 20 fps), 1080p 30 -> {'MBps': 0.628, 'px': 3.447, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 11.148, 'cap': 204, 'eff': 1.0}
+new|30% blurrier lens, Fast -> {'MBps': 0.862, 'px': 2.618, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 17.183, 'cap': 420, 'eff': 0.666}
+new|Dim picture, four times less light, Fast -> {'MBps': 0.875, 'px': 2.618, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 20.694, 'cap': 420, 'eff': 0.677}
+new|Long exposure 16 ms, Fast -> {'MBps': 1.294, 'px': 2.617, 'perframe': 64680, 'maxMB': 1.294, 'bad': 0, 'ms': 14.663, 'cap': 420, 'eff': 1.0}
+new|Phone filmed upside down, Maximum, sender 30 -> {'MBps': 1.922, 'px': 2.411, 'perframe': 81312, 'maxMB': 2.439, 'bad': 0, 'ms': 20.05, 'cap': 528, 'eff': 0.788}
+new|Code fills 60% of the picture, Standard -> {'MBps': 0.575, 'px': 2.321, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 9.3, 'cap': 204, 'eff': 0.915}
+new|Tilted view, Standard -> {'MBps': 0.628, 'px': 2.9, 'perframe': 31416, 'maxMB': 0.628, 'bad': 0, 'ms': 9.905, 'cap': 204, 'eff': 1.0}
+new|4K camera 30 fps, sender 30 fps -> {'MBps': 3.836, 'px': 3.472, 'perframe': 159852, 'maxMB': 4.796, 'bad': 0, 'ms': 41.685, 'cap': 1038, 'eff': 0.8}
+new|4K camera 30 fps, sender 20 fps -> {'MBps': 3.197, 'px': 3.472, 'perframe': 159852, 'maxMB': 3.197, 'bad': 0, 'ms': 41.219, 'cap': 1038, 'eff': 1.0}
+new|4K camera 60 fps, sender 60 fps -> {'MBps': 6.76, 'px': 3.472, 'perframe': 159852, 'maxMB': 9.591, 'bad': 0, 'ms': 41.788, 'cap': 1038, 'eff': 0.705}
+
+# first look at a code: grid, pixels per cell, layers
+6 4 3 3 pictures 1212 missed 0 partly read 0
+5 4 3 3 pictures 1368 missed 0 partly read 0
+6 4 2 3 pictures 1764 missed 0 partly read 0
+8 5 3 3 pictures 852 missed 0 partly read 0
+3 3 4 3 pictures 3996 missed 0 partly read 0
+6 4 3 1 pictures 2232 missed 0 partly read 0
+8 5 5 3 pictures 684 missed 0 partly read 0
+12 6 3 3 pictures 312 missed 0 partly read 0
