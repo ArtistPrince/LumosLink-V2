@@ -42,6 +42,7 @@
 <label>Frames a second <select id="fps"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>60</option></select></label>
 <label>Colours <select id="planes"><option value="3" selected>8 colours</option><option value="1">Black and white</option></select></label>
 <label>Protection <select id="rate"><option value="0">Low</option><option value="1" selected>Normal</option><option value="2">High</option><option value="3">Very high</option></select></label>
+<label>Network <select id="network"><option value="auto" selected>When both devices have it</option><option value="off">Never, light only</option></select></label>
 </div></details>
 <p class="warn"><strong>Flashing light:</strong> the code changes colour many times a second. Don't look at it if flashing light affects you.</p>
 </div>
@@ -51,7 +52,7 @@
 <div id="field"><div id="paper"><canvas id="code" width="16" height="16"></canvas></div></div>
 <div class="bar"><span id="now"></span><button type="button" id="full">Full screen</button><button type="button" id="tune">Settings</button><button type="button" id="stop">Stop</button></div>
 </div>
-<footer class="foot">LumosLink 1.1 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
+<footer class="foot">LumosLink 2.0 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
 <script type="module" src="../app/send.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // Turns a file into an endless series of frames. Runs in a worker; also used directly by the tests.
 import { FrameEncoder, RepairMaker } from "./codec.js";
+import { packLink } from "./link.js";
 import { MAX_K, META, PAYLOAD, chunkFor, makePlan, packMeta } from "./plan.js";
 
 const SMALL = 64 << 20; // files up to this size are kept in memory
@@ -17,6 +18,7 @@ export class StreamSender {
     this.makers = [];
     this.next = 0;
     this.frameNo = 0;
+    this.link = null;
   }
 
   /** blob: File or Blob. test: number of bytes of generated data, nothing is read. */
@@ -51,7 +53,11 @@ export class StreamSender {
       this.repair.keys.fill(-1);
       this.chunks = new Map();
       this.meta.root = null;
-      this.hashing = this.hash(this.sid);
+      this.hashed = false;
+      const { sid } = this;
+      this.hashing = this.hash(sid).then(() => { if (sid === this.sid) this.hashed = true; });
+      this.linkParts = null;
+      this.net = null;
     }
     this.cfg = cfg;
     this.enc.configure({ ...cfg, sid: this.sid });
@@ -139,7 +145,12 @@ export class StreamSender {
       const at = list[i];
       if (!at) {
         v.setUint32(o, (META | (this.frameNo & 0xffffff)) >>> 0, true);
-        pk.set(packMeta(this.meta, T), o + 4);
+        // with an offer to show, every other description packet carries a part of it
+        const turn = Math.floor(this.frameNo / metaEvery);
+        if (this.link && turn % 2) {
+          this.linkParts ??= packLink(this.link, T);
+          pk.set(this.linkParts[(turn >> 1) % this.linkParts.length], o + 4);
+        } else pk.set(packMeta(this.meta, T), o + 4);
         continue;
       }
       v.setUint32(o, at.p, true);
@@ -156,6 +167,46 @@ export class StreamSender {
     }
     this.frameNo++;
     return enc.render();
+  }
+
+  /** An offer for the network path to show in the light, or null. */
+  setLink(bytes) { this.link = bytes; this.linkParts = null; }
+
+  /** Starts the network copy. bits marks blocks the receiver already has, if they belong to this stream. */
+  startNet({ sid, bits } = {}) {
+    this.net = { b: 0, esi: 0, bits: sid === this.sid && bits ? bits : null, first: true };
+  }
+
+  /**
+   * Next messages for the network: stream id, packet size, then packets exactly as the light carries them.
+   * Goes block by block, so files are read in order. [] means the checksum is not ready; null means the end.
+   */
+  async netBatch(messages = 8) {
+    const { net, plan, T } = this;
+    if (!net) return null;
+    const step = T + 4, per = Math.floor(64000 / step), out = [];
+    const message = (n) => { const m = new Uint8Array(8 + n * step), v = new DataView(m.buffer); v.setUint32(0, this.sid, true); v.setUint32(4, T, true); out.push(m.buffer); return { m, v }; };
+    const describe = () => { const { m, v } = message(1); v.setUint32(8, META, true); m.set(packMeta(this.meta, T), 12); };
+    if (net.first) { net.first = false; describe(); }
+    while (out.length < messages && net.b < plan.blocks) {
+      const { b } = net, k = plan.k(b);
+      if (net.bits && net.bits[b >> 3] & (1 << (b & 7))) { net.b++; continue; }
+      if (!net.data) { const from = plan.start(b) * T; net.data = await this.slice(from, from + k * T); }
+      const n = Math.min(per, k - net.esi), { m, v } = message(n);
+      for (let i = 0; i < n; i++) {
+        const esi = net.esi + i, o = 8 + i * step;
+        v.setUint32(o, plan.number(b, esi), true);
+        m.set(net.data.subarray(esi * T, (esi + 1) * T), o + 4);
+      }
+      net.esi += n;
+      if (net.esi >= k) { net.b++; net.esi = 0; net.data = null; }
+    }
+    if (out.length) return out;
+    if (net.end) return null;
+    if (!this.hashed) return [];
+    net.end = true;
+    describe(); // now with the checksum
+    return out;
   }
 
   /** How many times the data has gone round, for the display. */

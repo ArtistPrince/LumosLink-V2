@@ -17,6 +17,8 @@ export function makePlan(size, T, chunk) {
     k: (b) => base + (b < extra ? 1 : 0),
     /** first symbol of block b within the file */
     start: (b) => b * base + Math.min(b, extra),
+    /** block and symbol -> packet number, the reverse of locate */
+    number: (b, esi) => Math.floor(esi / chunk) * cycle + b * chunk + (esi % chunk),
     /** packet number -> block and symbol. Symbols k(b) and up are repair symbols. */
     locate(p) {
       const round = Math.floor(p / cycle);

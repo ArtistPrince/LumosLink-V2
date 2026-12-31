@@ -111,6 +111,20 @@ test("mirrored picture (front camera) and BGRA pixels decode", async () => {
   assert.equal(look(new FrameDecoder(), pic, "BGRA").count, snd.enc.slots);
 });
 
+test("a few lost frames never leave the file stuck just short of the end", async () => {
+  for (let n = 1; n <= 8; n++) {
+    const file = randomBytes(3_000_000), snd = new StreamSender(), lost = new Set(Array.from({ length: n }, () => Math.floor(Math.random() * 90)));
+    await snd.open({ blob: new Blob([file]), name: "s", mime: "" });
+    snd.configure({ tx: 12, ty: 6, planes: 3, rate: 1, fps: 20 });
+    await snd.hashing;
+    let end = null, f = 0;
+    const store = new StreamStore({ openDisk: async (s) => new MemoryDisk(s), onEvent: (e) => { if (e.type === "done" || e.type === "error") end = e; } });
+    for (; f < 200 && !end; f++) { await snd.nextFrame(); if (!lost.has(f)) await store.push(snd.sid, snd.T, snd.enc.packets().slice()); }
+    assert.equal(end?.type, "done", `${n} frames lost, still not done after ${f}`);
+    assert.ok(Buffer.from(await end.blob.arrayBuffer()).equals(file));
+  }
+});
+
 test("damaged packets are never accepted", async () => {
   const snd = new StreamSender();
   await snd.open({ blob: new Blob([randomBytes(80_000)]), name: "d", mime: "" });

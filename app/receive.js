@@ -1,4 +1,5 @@
 import { advice, fillShare, nextExposure } from "./advice.js";
+import { LinkReceiver, toText } from "./link.js";
 import { keepAwake, registerOffline } from "./offline.js";
 import { formatBytes, formatTime } from "./plan.js";
 
@@ -25,7 +26,19 @@ let exposure = null;
 let exposureAt = 0;
 let via = "";
 let ui = 0;
+let netAt = 0; // when the network last brought something
+let looked = 0;
+let asking = null;
 const tests = new Map(); // stream id -> speed test row
+
+// The network path. While it delivers, the camera only glances at the screen; if it stops, the camera takes over again.
+const NET_QUIET = 1200;
+const onNetwork = () => netAt > 0 && performance.now() - netAt < NET_QUIET;
+const link = new LinkReceiver({
+  need: () => new Promise((r) => { asking = r; store.postMessage({ type: "finished" }); }),
+  packets: (data) => { netAt = performance.now(); firstData ||= netAt; store.postMessage({ type: "net", data }, [data]); },
+  state: (s) => { if (s === "lost") netAt = 0; },
+});
 
 const status = (text, cls = "") => { $("status").textContent = text; $("status").className = `status ${cls}`; };
 
@@ -116,6 +129,8 @@ function loop(mine) {
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(onFrame);
     else { requestAnimationFrame(onFrame); if (v.currentTime === lastTime) return; lastTime = v.currentTime; }
     captured.push(performance.now());
+    if (onNetwork() && performance.now() - looked < 500) return;
+    looked = performance.now();
     const slot = workers.find((s) => !s.busy);
     if (!slot) { dropped++; return; }
     grab(v, slot);
@@ -175,6 +190,9 @@ function drawMap(tiles, tx, ty, planes) {
 }
 
 function onStore(e) {
+  if (e.type === "link") { link.read(e.packet); return; }
+  if (e.type === "stored") { link.stored(e.n); return; }
+  if (e.type === "finished") { asking?.({ sid: e.sid, bits: e.bits && toText(e.bits) }); asking = null; return; }
   if (e.type === "progress") {
     const now = performance.now();
     if (prog?.sid !== e.sid) { rates = []; if (prog) firstData = now; }
@@ -194,6 +212,7 @@ function onStore(e) {
 
 function finish(e) {
   finished = true;
+  link.done();
   clearInterval(ui);
   closeCamera();
   keepAwake(false);
@@ -232,7 +251,8 @@ function refresh() {
     found: now - lastFound < 1000 && hits.length > 0, waited: (now - Math.max(startedAt, lastFound)) / 1000, planes, ok, px: avg((r) => r.stats[0]), white: avg((r) => r.stats[11]),
     fill: last ? fillShare(last.stats.slice(12, 20), last.w, last.h) : 0, blend: hits.some((r) => r.stats[22] > r.stats[21] * 0.8) && hits.some((r) => r.stats[22] < r.stats[21] * 0.2),
   };
-  $("hint").textContent = advice(view);
+  $("hint").textContent = onNetwork() ? "Using the network, which is faster. Light takes over by itself if it drops." : advice(view);
+  $("path").textContent = onNetwork() ? "by network" : "by light";
   let speed = 0;
   if (rates.length > 1) { const [a, b] = [rates[0], rates[rates.length - 1]]; if (now - b[0] < 1500 && b[0] - a[0] > 600) speed = ((b[1] - a[1]) * prog.T) / ((b[0] - a[0]) / 1000); }
   $("rate").textContent = speed || !rates.length || now - rates[0][0] > 1500 ? `${formatBytes(speed)}/s` : "Measuring…";
@@ -249,7 +269,7 @@ function refresh() {
     "Camera": `${last?.w ?? cam.width ?? "?"} × ${last?.h ?? cam.height ?? "?"}`, "Pictures a second": captured.length, "Read a second": recent.length, "Skipped": dropped,
     "Time per picture": `${Math.round(avg((r) => r.ms))} ms × ${WORKERS}`, "Pixels per cell": view.px.toFixed(2), "Grid": last ? `${last.stats[1] * 40 + 4} × ${last.stats[2] * 40 + 4}` : "none",
     "Tiles read, green": `${Math.round(ok[0] * 100)}%`, "Tiles read, red": `${Math.round(ok[1] * 100)}%`, "Tiles read, blue": `${Math.round(ok[2] * 100)}%`,
-    "White level": Math.round(view.white), "Exposure": exposure ? `${(exposure.time / 10).toFixed(1)} ms, ISO ${exposure.iso || "?"}` : "automatic", "Pixels from": via || "none",
+    "Path": onNetwork() ? "network" : "light", "White level": Math.round(view.white), "Exposure": exposure ? `${(exposure.time / 10).toFixed(1)} ms, ISO ${exposure.iso || "?"}` : "automatic", "Pixels from": via || "none",
   };
   $("stats").replaceChildren(...Object.entries(rows).map(([k, v]) => { const d = document.createElement("div"); d.append(Object.assign(document.createElement("dt"), { textContent: k }), Object.assign(document.createElement("dd"), { textContent: String(v) })); return d; }));
   if (view.found) tuneExposure(view.white, last.stats[6] || 20, now);

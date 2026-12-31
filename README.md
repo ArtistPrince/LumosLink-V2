@@ -2,7 +2,7 @@
 
 **Transfer files with light.** One screen plays a file as moving colour codes, and another device's camera reads them. No Wi-Fi, Bluetooth, pairing or account.
 
-**Try it: [lumoslink.vercel.app](https://lumoslink.vercel.app)** (open it on both devices)
+**Try it: [lumoslink.vercel.app](https://lumoslink.vercel.app)** (open it on both devices; this site still runs version 1)
 
 - **Works offline.** Open it once with internet and it stays on the device.
 - **No fixed file size limit.** The previous version stopped at 64 MB.
@@ -28,6 +28,18 @@ To find the best setting for your devices, open **Send → Speed test** while th
 > [!WARNING]
 > - **Flashing light:** the code changes colour many times a second. Don't look at it if flashing light affects you.
 > - **Not encrypted:** any camera that can see the sending screen can read the file.
+
+## New in version 2: the fastest path, picked automatically
+
+The light starts straight away and also carries an introduction. If the two devices can reach each other, the file moves to a direct WebRTC connection. If they can't, or it drops, the light finishes the job and keeps what already arrived.
+
+1. Same Wi-Fi, or one device joined to the other's hotspot
+2. Across the internet, when both networks allow a direct connection
+3. Light only
+
+The network path needs the small mailbox in `serve.mjs`, which passes one encrypted answer back to the sender. A static host has no mailbox, so there the app uses light only. The mailbox never gets the file. A public STUN server (Cloudflare) is asked for each device's own address. **Send → Fine-tune → Network** turns all of this off.
+
+In a test with two browsers on one computer, the bare connection moved 13 MB/s and the full pages 4.3 MB/s. It has not been tried between real phones or over real Wi-Fi. To repeat it: `node bench/direct/run.mjs` and `node bench/direct/pages.mjs network` (or `light`, `drop`).
 
 ## Results
 
@@ -87,10 +99,10 @@ Hundreds of megabytes in 5 to 10 minutes is a realistic goal for the web app. Se
 You need [Node.js](https://nodejs.org) 22 or newer. There is no `npm install` step.
 
 ```bash
-git clone https://github.com/ArtistPrince/LumosLink.git
-cd LumosLink
+git clone https://github.com/ArtistPrince/LumosLink-V2.git
+cd LumosLink-V2
 node serve.mjs   # http://localhost:8080
-npm test         # 19 tests
+npm test         # 27 tests
 ```
 
 If `openssl` is installed, the server also prints an `https` address for phones on the same network. Cameras only open on `https` pages or `localhost`.
@@ -111,7 +123,7 @@ To host your own copy, serve this folder from any static `https` host. [`vercel.
 
 ## Status
 
-The codec, file handling and pages are covered by automatic tests and simulation. Real phones and cameras are still to be tested. The parts most likely to need a fix are camera start-up, exposure control and private file storage on particular phones. If you try it, a [bug report](https://github.com/ArtistPrince/LumosLink/issues/new/choose) with your devices and speed test results is very useful.
+The codec, file handling and pages are covered by automatic tests and simulation. Real phones and cameras are still to be tested. The parts most likely to need a fix are camera start-up, exposure control and private file storage on particular phones. If you try it, a [bug report](https://github.com/ArtistPrince/LumosLink-V2/issues/new/choose) with your devices and speed test results is very useful.
 
 ## Credits
 

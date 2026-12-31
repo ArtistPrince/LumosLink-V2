@@ -98,7 +98,7 @@ export class BlockSolver {
     h.set(have, this.have);
     let miss = 0;
     for (let i = 0; i < k; i++) if (!have[i]) miss++;
-    const n = Math.min(reps.length, this.maxRep, miss + 40);
+    const n = Math.min(reps.length, this.maxRep);
     if (n < miss) return null;
     const e = new Uint32Array(X.memory.buffer, this.esi, n);
     for (let i = 0; i < n; i++) {

@@ -1,4 +1,5 @@
 import { fitGrid, formatBytes, formatTime, PAYLOAD } from "./plan.js";
+import { LinkSender, toBytes } from "./link.js";
 import { keepAwake, registerOffline } from "./offline.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,26 @@ let startedAt = 0;
 let refreshHz = 60;
 let ladder = null;
 let loopId = 0;
+
+// The network path: used by itself when both devices can reach each other. The light plays on underneath.
+let net = null; // {bytes, at, speed} while the network carries data
+let netN = 0;
+const netWaits = new Map();
+const link = new LinkSender({
+  show: (bytes) => worker.postMessage({ type: "link", epoch, bytes }),
+  begin: (need) => worker.postMessage({ type: "net-start", epoch, need: { sid: need.sid, bits: need.bits && toBytes(need.bits) } }),
+  batch: () => new Promise((r) => { netWaits.set(++netN, r); worker.postMessage({ type: "net", epoch, n: netN }); }),
+  state: (s, bytes) => {
+    if (s === "on") net = { bytes: 0, at: performance.now(), speed: 0 };
+    else if (s === "lost") net = null;
+    else if (s === "moving" && net) net.speed = bytes / ((performance.now() - net.at) / 1000);
+    else if (s === "done") { stop(); epoch++; status("Done. The other device has everything.");}
+  },
+});
+function useNetwork() {
+  if (source && !source.test && $("network").value === "auto") link.start();
+  else link.stop();
+}
 
 const status = (text, bad = false) => { $("status").textContent = text; $("status").classList.toggle("bad", bad); };
 const slots = (g, planes) => (g.tx * g.ty - 4) * planes;
@@ -76,9 +97,15 @@ function onWorker(m) {
   if (m.epoch !== epoch) return;
   if (m.type === "error") return fail(m.message);
   if (m.type === "info") {
+    // a new stream id means new packets, so the network copy has to begin again too
+    const fresh = info?.sid !== m.sid;
     info = m;
+    if (fresh) { net = null; useNetwork(); }
     ask();
     if (!playing) play();
+  } else if (m.type === "net") {
+    netWaits.get(m.n)?.(m.list);
+    netWaits.delete(m.n);
   } else if (m.type === "frame" && m.gen === gen) {
     asked--;
     queue.push(m);
@@ -139,6 +166,7 @@ function play() {
       const rate = formatBytes(info.bytesPerFrame * fps) + "/s";
       $("now").textContent = ladder
         ? `Test ${ladder.i + 1} of ${ladder.steps.length} · ${grid.tx * 40 + 4} × ${grid.ty * 40 + 4} · ${Math.round(fps)} fps · up to ${rate}`
+        : net ? `${info.meta.name || "Text"} · ${formatBytes(info.meta.originalSize)} · by network${net.speed ? `, ${formatBytes(net.speed)}/s` : ""} · light is ready if it drops`
         : `${info.meta.name || "Text"} · ${formatBytes(info.meta.originalSize)} · ${Math.round(fps)} fps · up to ${rate} · ${passes < 1 ? `${Math.floor(passes * 100)}% shown once` : "all shown once, keep going until the receiver is done"}${late > 20 ? " · this device is falling behind" : ""}`;
     }
   };
@@ -147,6 +175,11 @@ function play() {
 
 function stop() {
   playing = false;
+  link.stop();
+  for (const r of netWaits.values()) r(null);
+  netWaits.clear();
+  net = null;
+  info = null;
   if (ladder) clearTimeout(ladder.timer);
   ladder = null;
   document.body.classList.remove("sending");

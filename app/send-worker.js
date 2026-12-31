@@ -23,5 +23,10 @@ async function handle(m) {
   } else if (m.type === "frame") {
     const px = await sender.nextFrame();
     self.postMessage({ type: "frame", epoch: m.epoch, gen: m.gen, px: px.buffer, passes: sender.progress() }, [px.buffer]);
+  } else if (m.type === "link") sender.setLink(m.bytes);
+  else if (m.type === "net-start") sender.startNet(m.need);
+  else if (m.type === "net") {
+    const list = await sender.netBatch();
+    self.postMessage({ type: "net", epoch: m.epoch, n: m.n, list }, list ?? []);
   }
 }

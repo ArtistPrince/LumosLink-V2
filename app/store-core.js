@@ -1,5 +1,6 @@
 // Collects packets and rebuilds the file. Runs in a worker; also used directly by the tests.
 import { BlockSolver } from "./codec.js";
+import { LINK } from "./link.js";
 import { META, makePlan, parseMeta } from "./plan.js";
 
 const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
@@ -84,7 +85,8 @@ export class StreamStore {
     for (let o = 0; o + step <= packets.length; o += step) {
       const p = v.getUint32(o, true);
       const body = packets.subarray(o + 4, o + step);
-      if (p >= META) await this.gotMeta(parseMeta(body));
+      if (p >= META && body[0] === LINK) this.emit({ type: "link", packet: body.slice() });
+      else if (p >= META) await this.gotMeta(parseMeta(body));
       else list.push({ p, body });
     }
     if (!this.plan) {
@@ -168,10 +170,11 @@ export class StreamStore {
       let data = disk.read(at, s.k * T);
       if (s.n < s.k) {
         const reps = [];
-        const miss = s.k - s.n;
-        for (const [esi, i] of s.reps) { reps.push({ esi, bytes: disk.getRepair(i) }); if (reps.length >= miss + 40) break; }
+        // Most repair symbols cover only 64 of the block's symbols, so a small gap can need far more of them than its
+        // own size. Use all there are (the newest, if there are more than the solver holds), never the same few again.
+        for (const [esi, i] of [...s.reps].slice(-this.solver.maxRep)) reps.push({ esi, bytes: disk.getRepair(i) });
         data = this.solver.solve(b, s.k, data, s.have, reps);
-        if (!data) { s.tryAt = s.reps.size + 1; return; }
+        if (!data) { s.tryAt = s.reps.size + Math.max(1, s.reps.size >> 5); return; }
         disk.write(at, data);
         for (const i of s.reps.values()) disk.dropRepair(i);
       }
@@ -203,6 +206,14 @@ export class StreamStore {
     let blob = await this.disk.finish(m.size);
     if (m.deflated) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
     this.emit({ type: "done", blob, verified: !!m.root && !!globalThis.crypto?.subtle, meta: m });
+  }
+
+  /** One bit per finished block, so a network copy can skip them. */
+  finished() {
+    if (!this.plan || this.state !== "receiving") return { sid: -1, bits: null };
+    const bits = new Uint8Array(Math.ceil(this.plan.blocks / 8));
+    this.blocks.forEach((s, b) => { if (s?.done) bits[b >> 3] |= 1 << (b & 7); });
+    return { sid: this.sid, bits };
   }
 
   progress() {

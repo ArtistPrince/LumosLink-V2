@@ -23,11 +23,16 @@ function push(m) {
     await ready;
     await store.push(m.sid, m.T, m.packets);
     self.postMessage({ type: "progress", ...store.progress() });
+    if (m.net) self.postMessage({ type: "stored", n: m.net });
   }).catch((e) => self.postMessage({ type: "error", message: e?.message || String(e) }));
 }
 
 self.onmessage = ({ data: m }) => {
   if (m.type === "port") m.port.onmessage = (e) => push(e.data);
+  else if (m.type === "net") {
+    const v = new DataView(m.data);
+    push({ sid: v.getUint32(0, true), T: v.getUint32(4, true), packets: new Uint8Array(m.data, 8), net: m.data.byteLength });
+  } else if (m.type === "finished") chain = chain.then(() => self.postMessage({ type: "finished", ...store.finished() }));
   else if (m.type === "clear") chain = chain.then(async () => {
     store.reset();
     if (navigator.storage?.getDirectory) {
