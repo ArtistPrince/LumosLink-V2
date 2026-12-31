@@ -70,7 +70,15 @@ async function room(secret) {
   return { offers: toText(a.subarray(0, 16)), answers: toText(b.subarray(0, 16)), key };
 }
 export const newSecret = () => toText(crypto.getRandomValues(new Uint8Array(16)));
-export const isSecret = (s) => /^[\w-]{22}$/.test(s);
+/** What follows # in a link: the secret, and a w when the sender allows the local network only. */
+export const isSecret = (s) => /^[\w-]{22}w?$/.test(s);
+export const wifiOnly = (s) => s.length === 23;
+
+/** Leaves only addresses inside a home, office or hotspot network, so a connection cannot go over the internet. */
+export function localOnly(sdp) {
+  const local = (a) => /\.local$/i.test(a) || /^(10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\./.test(a) || /^(fe80|f[cd][0-9a-f]{2}):/i.test(a);
+  return sdp.split("\r\n").filter((l) => { const m = /^a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/.exec(l); return !m || (m[2] === "host" && local(m[1])); }).join("\r\n");
+}
 const letter = (id) => fetch(box(id), { cache: "no-store" }).then(async (r) => (r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null), () => null);
 /** Is there a mailbox right now? False when offline and on a plain static host. */
 export async function reachable() {
@@ -93,7 +101,7 @@ const watch = (pc, lost) => pc.addEventListener("connectionstatechange", () => {
  * batch() gives [ArrayBuffer...], [] for "not ready yet" or null at the end; state(name, bytes) reports.
  */
 export class LinkSender {
-  constructor(calls) { this.calls = calls; this.on = false; this.pcs = []; }
+  constructor(calls) { this.calls = calls; this.on = false; this.pcs = []; this.rtc = RTC; }
 
   async start() {
     this.stop();
@@ -116,6 +124,7 @@ export class LinkSender {
   /** Waits for whoever opens the link with this secret, and again after a lost connection. */
   async host(secret) {
     this.stop();
+    const wifi = wifiOnly(secret), tidy = wifi ? localOnly : (s) => s, rtc = (this.rtc = wifi ? { iceServers: [] } : RTC);
     if (!usable()) return;
     const mine = (this.run = {}), { offers, answers, key } = await room(secret);
     for (let i = 0; this.run === mine; i++) {
@@ -125,11 +134,11 @@ export class LinkSender {
       try {
         const [attempt, sdp] = JSON.parse(await unseal(key, b));
         this.calls.state("joining");
-        const pc = new RTCPeerConnection(RTC);
+        const pc = new RTCPeerConnection(rtc);
         this.pcs = [pc];
         const channel = new Promise((r, no) => { pc.ondatachannel = (e) => r(e.channel); setTimeout(() => no(new Error("no direct connection")), OPEN_MS); });
         channel.catch(() => {});
-        await fetch(box(answers), { method: "PUT", body: await seal(key, JSON.stringify([attempt, await answerOf(pc, sdp)])) });
+        await fetch(box(answers), { method: "PUT", body: await seal(key, JSON.stringify([attempt, tidy(await answerOf(pc, tidy(sdp)))])) });
         const ch = await channel;
         await opened(ch);
         if (this.run !== mine) return;
@@ -203,16 +212,17 @@ export class LinkSender {
         const m = JSON.parse(data);
         if (m.need) { await this.calls.begin(m.need); needed = true; this.calls.state("on"); go(first); if (second) go(second); }
         else if (m.stored) { stored = m.stored; moved = performance.now(); this.calls.state("moving", stored); this.wake?.(); }
-        else if (m.answer) this.extra?.setRemoteDescription({ type: "answer", sdp: m.answer }).catch(() => {});
+        else if (m.answer) this.extra?.setRemoteDescription({ type: "answer", sdp: this.rtc === RTC ? m.answer : localOnly(m.answer) }).catch(() => {});
         else if (m.done) { ended = true; this.calls.state("done"); over(); }
       };
       // a second connection roughly doubled the speed in tests; the transfer works without it
       (async () => {
-        const p = (this.extra = new RTCPeerConnection(RTC)), c = p.createDataChannel("b");
+        const p = (this.extra = new RTCPeerConnection(this.rtc)), c = p.createDataChannel("b");
         this.pcs.push(p);
         const open = opened(c);
         open.catch(() => {});
-        first.send(JSON.stringify({ offer: await offerOf(p) }));
+        const sdp = await offerOf(p);
+        first.send(JSON.stringify({ offer: this.rtc === RTC ? sdp : localOnly(sdp) }));
         await open;
         c.onclose = lost; // pieces it carried may be missing, so begin again with what the receiver still needs
         watch(p, lost);
@@ -254,10 +264,10 @@ export class LinkReceiver {
   /** Opens the connection a link promises, and keeps trying until everything is here. */
   async join(secret) {
     if (!usable()) { this.calls.state("failed"); return; }
-    const { offers, answers, key } = await room(secret);
+    const { offers, answers, key } = await room(secret), rtc = (this.rtc = wifiOnly(secret) ? { iceServers: [] } : RTC);
     while (!this.ended) {
       try {
-        const pc = new RTCPeerConnection(RTC), ch = pc.createDataChannel("a"), attempt = newSecret();
+        const pc = new RTCPeerConnection(rtc), ch = pc.createDataChannel("a"), attempt = newSecret();
         this.pcs = [pc];
         const open = opened(ch);
         open.catch(() => {});
@@ -295,7 +305,7 @@ export class LinkReceiver {
         if (typeof e.data !== "string") return data(e.data);
         const { offer } = JSON.parse(e.data);
         if (!offer) return;
-        const p = new RTCPeerConnection(RTC);
+        const p = new RTCPeerConnection(this.rtc ?? RTC);
         this.pcs.push(p);
         p.ondatachannel = ({ channel }) => { channel.binaryType = "arraybuffer"; channel.onmessage = (x) => data(x.data); };
         try { first.send(JSON.stringify({ answer: await answerOf(p, offer) })); } catch { /* one connection is enough */ }

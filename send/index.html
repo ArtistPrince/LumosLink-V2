@@ -29,8 +29,13 @@
 <p class="status" id="status" role="status"></p>
 </div>
 <div>
-<fieldset class="presets" id="presets"><legend>Speed of the light</legend>
-<label><input type="radio" name="preset" value="12,20" checked><span><strong>Steady</strong><small>Works with most cameras</small></span></label>
+<fieldset class="presets ways"><legend>Send by</legend>
+<label><input type="radio" name="way" value="auto" checked><span><strong>Automatic</strong><small>Internet or Wi-Fi, then light if both fail</small></span></label>
+<label><input type="radio" name="way" value="wifi"><span><strong>Wi-Fi or hotspot</strong><small>The file stays on your own network</small></span></label>
+<label><input type="radio" name="way" value="light"><span><strong>Light</strong><small>No network, just screen and camera</small></span></label>
+</fieldset>
+<details id="light-speed"><summary>Speed of the light</summary>
+<fieldset class="presets" id="presets"><label><input type="radio" name="preset" value="12,20" checked><span><strong>Steady</strong><small>Works with most cameras</small></span></label>
 <label><input type="radio" name="preset" value="16,20"><span><strong>Fast</strong><small>Close up, held still</small></span></label>
 <label><input type="radio" name="preset" value="18,30"><span><strong>Fastest</strong><small>Sharp 1080p camera, phone propped up</small></span></label>
 <label><input type="radio" name="preset" value="24,30"><span><strong>4K</strong><small>Large sharp screen, receiver set to 4K</small></span></label>
@@ -42,8 +47,8 @@
 <label>Frames a second <select id="fps"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>60</option></select></label>
 <label>Colours <select id="planes"><option value="3" selected>8 colours</option><option value="1">Black and white</option></select></label>
 <label>Protection <select id="rate"><option value="0">Low</option><option value="1" selected>Normal</option><option value="2">High</option><option value="3">Very high</option></select></label>
-<label>Network <select id="network"><option value="auto" selected>When both devices have it</option><option value="off">Never, light only</option></select></label>
 </div></details>
+</details>
 <p class="warn"><strong>Flashing light:</strong> the code changes colour many times a second. Don't look at it if flashing light affects you.</p>
 </div>
 </div>
@@ -53,11 +58,19 @@
 <div class="pair-side">
 <h1>Scan this, or share the link</h1>
 <p class="sub" id="pair-what"></p>
-<p>Use the other device's normal camera app. The file goes straight there over the internet, or over your Wi-Fi if both are on it.</p>
+<p id="pair-how"></p>
 <div class="pair-row"><input id="pair-link" type="text" readonly aria-label="Link for the other device"><button type="button" class="go" id="pair-copy">Copy link</button><button type="button" id="pair-share" hidden>Share</button></div>
 <div class="progress" aria-hidden="true"><div id="pair-fill"></div></div>
 <p class="hint" id="pair-now" role="status"></p>
 <p class="note">Keep this page open. If the connection fails, light takes over by itself.</p>
+<section class="hotspot" id="hotspot" hidden>
+<div><h2>Or share a hotspot</h2>
+<p>Turn on the hotspot on one phone, then type its name and password here.</p>
+<label>Hotspot name<input id="hot-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32"></label>
+<label>Password<input id="hot-pass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="63"></label>
+<p class="note" id="hot-note">Fill this in to get a code that joins the other phone for you.</p></div>
+<canvas id="hot-qr" width="33" height="33" hidden role="img" aria-label="QR code that joins the hotspot"></canvas>
+</section>
 <div class="actions"><button type="button" id="use-light">Use light instead</button><button type="button" id="pair-stop">Cancel</button></div>
 </div>
 </main>
@@ -65,7 +78,7 @@
 <div id="field"><div id="paper"><canvas id="code" width="16" height="16"></canvas></div></div>
 <div class="bar"><span id="now"></span><button type="button" id="full">Full screen</button><button type="button" id="tune">Settings</button><button type="button" id="stop">Stop</button></div>
 </div>
-<footer class="foot">LumosLink 2.1 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
+<footer class="foot">LumosLink 2.2 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
 <script type="module" src="../app/send.js"></script>
 </body>
 </html>

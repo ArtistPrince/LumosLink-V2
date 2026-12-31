@@ -20,6 +20,7 @@ const start = () => {
     for (let i = 0; i < b.length; i += 65536) crypto.getRandomValues(b.subarray(i, i + 65536));
     hex(b).then((sum) => {
       note({ sum });
+      if (mode === "wifi") document.querySelector("[name=way][value=wifi]").checked = true;
       const d = new DataTransfer();
       d.items.add(new File([b], "random.bin"));
       document.getElementById("file").files = d.files;
@@ -27,7 +28,7 @@ const start = () => {
       const ready = setInterval(() => {
         if (!document.body.classList.contains("pairing")) return;
         clearInterval(ready);
-        if (["link", "linkdrop", "stall"].includes(mode)) post("url", document.getElementById("pair-link").value);
+        if (["link", "linkdrop", "stall", "wifi"].includes(mode)) post("url", document.getElementById("pair-link").value);
         else document.getElementById("use-light").click();
       }, 50);
       const c = document.getElementById("code");

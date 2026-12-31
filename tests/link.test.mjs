@@ -4,7 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import test from "node:test";
 import { loadCodec } from "../app/codec.js";
-import { isSecret, LinkParts, newSecret, packLink, seal, toBytes, toText, unseal } from "../app/link.js";
+import { isSecret, LinkParts, localOnly, newSecret, packLink, seal, toBytes, toText, unseal, wifiOnly } from "../app/link.js";
 import { qr } from "../app/qr.js";
 import { chunkFor, makePlan, parseMeta, PAYLOAD } from "../app/plan.js";
 import { StreamSender } from "../app/sender-core.js";
@@ -93,4 +93,12 @@ test("a QR code has the right size and patterns, and refuses text that does not 
   assert.throws(() => qr("x".repeat(214)));
 });
 
-test("link secrets", () => { const s = newSecret(); assert.ok(isSecret(s)); assert.ok(!isSecret(`${s}x`) && !isSecret("")); assert.notEqual(s, newSecret()); });
+test("link secrets", () => { const s = newSecret(); assert.ok(isSecret(s)); assert.ok(!isSecret(`${s}xy`) && !isSecret("")); assert.notEqual(s, newSecret()); });
+
+test("the Wi-Fi choice leaves only local addresses in the introduction", () => {
+  const c = (a, typ = "host") => `a=candidate:1 1 udp 2122260223 ${a} 50000 typ ${typ}`;
+  const keep = ["10.0.0.4", "192.168.43.1", "172.20.10.2", "169.254.1.1", "fe80::1", "fd12:3456::1", "1b2c3d4e-0000-4000-8000-123456789abc.local"], lose = ["8.8.8.8", "172.32.0.1", "100.70.1.2", "2401:4900::1"];
+  const out = localOnly(["v=0", "a=mid:0", ...keep.map((a) => c(a)), ...lose.map((a) => c(a)), c("10.0.0.4", "srflx"), c("192.168.1.1", "relay"), ""].join("\r\n"));
+  assert.deepEqual(out.split("\r\n"), ["v=0", "a=mid:0", ...keep.map((a) => c(a)), ""]);
+  assert.ok(isSecret(`${newSecret()}w`) && wifiOnly(`${newSecret()}w`) && !wifiOnly(newSecret()));
+});

@@ -30,6 +30,14 @@
 
 ![Receiving by network, receiving by light, and done](docs/pictures/v2-receive.png)
 
+## Choose how to send
+
+Under **Send by** on the Send page:
+
+- **Automatic:** internet or Wi-Fi, whichever is shorter, then light if both fail.
+- **Wi-Fi or hotspot:** the file stays on your own network and never goes over the internet. Type your hotspot's name and password to get a second QR code that joins the other phone to it. You still turn the hotspot on yourself, and both devices need internet for a moment to find each other.
+- **Light:** no network at all, just a screen and a camera.
+
 ## Which way a file goes
 
 | Way | When it is used | What to know |
@@ -115,13 +123,13 @@ You need [Node.js](https://nodejs.org) 22 or newer. The app itself has no packag
 git clone https://github.com/ArtistPrince/LumosLink-V2.git
 cd LumosLink-V2
 node serve.mjs   # http://localhost:8080, mailbox included
-npm test         # 29 tests
+npm test         # 30 tests
 ```
 
 To test whole transfers in two real browsers (needs Chrome):
 
 ```bash
-node bench/direct/pages.mjs link   # or linkdrop, stall, network, light, drop
+node bench/direct/pages.mjs link   # or wifi, linkdrop, stall, network, light, drop
 ```
 
 To host it, deploy the folder to Vercel. [`vercel.json`](vercel.json) sets up the pages and the mailbox in `api/`. On a plain static host the app still works, by light only.

@@ -75,5 +75,5 @@ The sender reads only the parts it needs. The receiver writes to the browser's p
 
 ## Tested, and not tested
 
-- **Tested:** 29 automatic tests, transfers between two real browsers, a whole file through both pages in a page emulator, and the simulation in [results](results.md).
+- **Tested:** 30 automatic tests, transfers between two real browsers, a whole file through both pages in a page emulator, and the simulation in [results](results.md).
 - **Not tested yet:** real phones, real cameras, and a real browser. The parts most likely to need a fix are camera start-up, exposure control and private file storage on particular phones.

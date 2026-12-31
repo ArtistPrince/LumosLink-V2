@@ -1,5 +1,5 @@
 import { fitGrid, formatBytes, formatTime, PAYLOAD } from "./plan.js";
-import { LinkSender, newSecret, reachable, toBytes } from "./link.js";
+import { LinkSender, newSecret, reachable, toBytes, wifiOnly } from "./link.js";
 import { qr } from "./qr.js";
 import { keepAwake, registerOffline } from "./offline.js";
 
@@ -43,6 +43,7 @@ const calls = (name) => ({
       $("pair-fill").style.width = `${share * 100}%`;
       say(`${Math.floor(share * 100)}% sent, ${formatBytes(net.speed)}/s`);
     } else if (s === "done") { stop(); epoch++; status("Done. The other device has everything.", "good"); }
+    else if (s === "failed" && mode === "pair" && wifiOnly(secret)) say("The other device isn't on this Wi-Fi or hotspot yet. Once it joins, it connects by itself.");
     else if (s === "lost" || (s === "failed" && mode === "pair")) { // the light takes over; the network keeps trying underneath
       net = null;
       $("pair-fill").style.width = "0";
@@ -54,19 +55,35 @@ const calls = (name) => ({
 const far = new LinkSender(calls("far")); // introduced by the link or QR code
 const near = new LinkSender(calls("near")); // introduced by the light
 const say = (text) => { $("pair-now").textContent = text; };
-const mayUse = () => source && !source.test && $("network").value === "auto";
+const way = () => document.querySelector("[name=way]:checked").value; // auto, wifi or light
+const mayUse = () => source && !source.test && way() !== "light";
 function useNetwork() {
   if (!mayUse()) { far.stop(); near.stop(); return; }
   far.host(secret);
-  if (mode === "light") near.start();
+  if (mode === "light" && !wifiOnly(secret)) near.start(); // that introduction may use the internet
 }
-function showPair() {
-  const url = new URL(`../receive/#${secret}`, location.href).href, m = qr(url), c = $("pair-qr"), n = m.length + 8;
+function drawQr(c, text) {
+  const m = qr(text), n = m.length + 8, g = c.getContext("2d");
   c.width = c.height = n;
-  const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, n, n);
   g.fillStyle = "#0c0c0b";
   m.forEach((row, y) => row.forEach((on, x) => on && g.fillRect(x + 4, y + 4, 1, 1)));
+}
+/** The standard Wi-Fi QR code: phone cameras offer to join. The password stays in this page and is not saved. */
+function showHotspot() {
+  const plain = (s) => s.replace(/([\\;,:"])/g, "\\$1"), name = $("hot-name").value.trim(), pass = $("hot-pass").value;
+  const ok = name && (!pass || pass.length >= 8);
+  $("hot-qr").hidden = !ok;
+  $("hot-note").textContent = ok ? "Scan this first to join the hotspot. Then scan the big code." : name ? "Wi-Fi passwords have at least 8 characters. Leave it empty if there is none." : "Fill this in to get a code that joins the other phone for you.";
+  if (!ok) return;
+  try { drawQr($("hot-qr"), `WIFI:T:${pass ? "WPA" : "nopass"};S:${plain(name)};${pass ? `P:${plain(pass)};` : ""};`); }
+  catch { $("hot-qr").hidden = true; $("hot-note").textContent = "That is too long for a code. Join the hotspot by hand instead."; }
+}
+function showPair() {
+  const url = new URL(`../receive/#${secret}`, location.href).href, wifi = wifiOnly(secret);
+  drawQr($("pair-qr"), url);
+  $("hotspot").hidden = !wifi;
+  $("pair-how").textContent = wifi ? "Both devices must be on the same Wi-Fi, or one on the other's hotspot. The file never goes over the internet." : "Use the other device's normal camera app. The file goes straight there over the internet, or over your Wi-Fi if both are on it.";
   $("pair-link").value = url;
   $("pair-what").textContent = `${info.meta.name || "Text"}, ${formatBytes(info.meta.originalSize)}`;
   say("Waiting for the other device");
@@ -110,7 +127,7 @@ function estimate() {
 function start(what) {
   stop();
   source = what;
-  secret = newSecret();
+  secret = newSecret() + (way() === "wifi" ? "w" : "");
   const mine = ++epoch;
   if (!worker) {
     worker = new Worker(new URL("./send-worker.js", import.meta.url), { type: "module" });
@@ -121,7 +138,7 @@ function start(what) {
   worker.postMessage({ type: "open", epoch, source: what });
   // the internet comes first; without it, the light starts at once
   mode = "light";
-  (mayUse() ? reachable() : Promise.resolve(false)).then((ok) => { if (epoch !== mine) return; if (ok) mode = "pair"; configure(); });
+  (mayUse() ? reachable() : Promise.resolve(false)).then((ok) => { if (epoch !== mine) return; if (ok) mode = "pair"; else if (way() === "wifi" && !what.test) { fail("The two devices need internet for a moment to find each other, and there is none right now. Choose Light to send without it."); return; } configure(); });
 }
 
 function configure() {
@@ -286,6 +303,7 @@ $("send-text").addEventListener("click", () => {
 });
 $("run-test").addEventListener("click", runLadder);
 $("use-light").addEventListener("click", useLight);
+for (const id of ["hot-name", "hot-pass"]) $(id).addEventListener("input", showHotspot);
 $("pair-stop").addEventListener("click", () => { stop(); epoch++; status("Stopped."); });
 $("pair-copy").addEventListener("click", () => {
   const b = $("pair-copy");

@@ -1,5 +1,5 @@
 import { advice, fillShare, nextExposure } from "./advice.js";
-import { LinkReceiver, isSecret, toText } from "./link.js";
+import { LinkReceiver, isSecret, toText, wifiOnly } from "./link.js";
 import { keepAwake, registerOffline } from "./offline.js";
 import { formatBytes, formatTime } from "./plan.js";
 
@@ -38,17 +38,23 @@ const calls = (name) => ({
   need: () => new Promise((r) => { asking = r; store.postMessage({ type: "finished" }); }),
   packets: (data) => { netAt = performance.now(); firstData ||= netAt; store.postMessage({ type: "net", data }, [data]); },
   state: (s) => {
-    if (s === "on") { trying = false; status("Connected. Receiving."); return; }
+    if (s === "on") { trying = false; if (!stream) $("stage").hidden = true; status("Connected. Receiving."); return; }
     netAt = 0;
     if (name !== "far" || finished) return;
     trying = false;
-    // light takes over: open the camera, while the network keeps trying
     if (stream || opening) return;
+    if (s === "failed" && wifiOnly(given)) { // the sender chose the local network: joining it is what helps
+      $("stage").hidden = false;
+      status("This device isn't on the sender's Wi-Fi or hotspot yet. Join it and this page connects by itself.");
+      return;
+    }
+    // light takes over: open the camera, while the network keeps trying
     status("No connection right now, still trying. If the sending screen is in front of you, point this camera at it.");
     opening = true;
     start(true).finally(() => { opening = false; });
   },
 });
+const given = location.hash.slice(1);
 let trying = false;
 let opening = false;
 const near = new LinkReceiver(calls("near")); // introduced by the light
@@ -335,7 +341,6 @@ function showTests() {
 }
 
 $("start").addEventListener("click", start);
-const given = location.hash.slice(1);
 if (isSecret(given)) openLink(given);
 window.addEventListener("hashchange", () => { if (isSecret(location.hash.slice(1))) location.reload(); });
 for (const id of ["camera", "quality", "capfps"]) $(id).addEventListener("change", async () => { if (stream && (await openCamera())) loop(++cycle); });
