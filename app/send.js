@@ -41,7 +41,9 @@ function estimate() {
   const g = fitGrid(w, h, s.long, QUIET);
   const bytes = slots(g, s.planes) * PAYLOAD[s.rate];
   const speed = bytes * s.fps;
-  $("estimate").textContent = `On this screen: ${g.tx * 40 + 4} × ${g.ty * 40 + 4} cells, ${formatBytes(bytes)} a frame, at most ${formatBytes(speed)} a second (1 GB in ${formatTime(1e9 / speed)}). The camera decides how much of that arrives.`;
+  $("estimate").textContent = `Up to ${formatBytes(speed)}/s from this screen (1 GB in ${formatTime(1e9 / speed)}). The camera decides how much arrives.`;
+  const now = `${s.long},${s.fps}`;
+  for (const r of document.querySelectorAll("[name=preset]")) r.checked = r.value === now;
 }
 
 function start(what) {
@@ -211,7 +213,7 @@ $("full").addEventListener("click", () => {
   else document.documentElement.requestFullscreen?.().catch(() => {});
 });
 // Settings can change while sending: the receiver keeps what it has, unless Protection changes.
-$("tune").addEventListener("click", () => { document.body.classList.remove("sending"); $("player").hidden = true; status("Still ready to send. Change a setting, then press Continue."); showContinue(); });
+$("tune").addEventListener("click", () => { $("advanced").open = true; document.body.classList.remove("sending"); $("player").hidden = true; status("Still ready to send. Change a setting, then press Continue."); showContinue(); });
 let cont = null;
 function showContinue() {
   playing = false;
@@ -219,6 +221,10 @@ function showContinue() {
   cont.onclick = () => { cont.remove(); status(""); configure(); };
   $("status").after(cont);
 }
+$("presets").addEventListener("change", (e) => {
+  [$("density").value, $("fps").value] = e.target.value.split(",");
+  estimate();
+});
 for (const id of ["density", "fps", "planes", "rate"]) $(id).addEventListener("change", estimate);
 let timer = 0;
 window.addEventListener("resize", () => {

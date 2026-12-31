@@ -47,6 +47,22 @@ Three things keep real transfers below the ceiling:
 - **What browsers allow.** The Lumen Code tests found 30 usable pictures a second at 1080p in Safari, and 1080p as the largest size in Chrome on two Android phones.
 - **Focus distance.** Many main cameras can't focus closer than 10 to 25 cm. A phone-sized screen then fills only part of the picture. A laptop or monitor as the sender avoids this.
 
+### Could it reach 50 MB/s?
+
+No, not through a phone camera and a web page. 50 MB/s is 400 million bits a second, and the camera has to catch every one of them:
+
+| Camera | Bits needed from every pixel for 50 MB/s | This design's densest 1080p code, every picture perfect |
+|---|---|---|
+| 1080p at 30 fps | 6.4 | 2.4 MB/s |
+| 1080p at 60 fps | 3.2 | 4.9 MB/s |
+| 4K at 30 fps | 1.6 | 9.8 MB/s |
+| 4K at 60 fps | 0.8 | 19.5 MB/s |
+| 4K at 120 fps | 0.4 | 39 MB/s |
+
+The densest code here carries about 0.31 useful bits per camera pixel, because a cell needs about 2.4 pixels in each direction to survive the lens and the sensor's colour pattern. The right-hand column assumes 4K cameras could read cells that small, which failed in simulation. A different kind of code, such as QR or more colours, doesn't change the number of pixels the camera delivers. The other published phone systems found are all below 2 MB/s.
+
+At 50 MB/s the data has to travel another way, such as a cable or a direct network connection between the two devices.
+
 ## The design chosen, and why
 
 | Idea | Why it helps |

@@ -99,7 +99,7 @@ async function start() {
   }
   $("start").disabled = false;
   if (!ok) return;
-  $("start").hidden = true;
+  $("start").hidden = $("stage").hidden = true;
   $("live").hidden = false;
   startedAt = performance.now();
   keepAwake(true);
@@ -199,7 +199,7 @@ function finish(e) {
   keepAwake(false);
   const secs = (performance.now() - firstData) / 1000;
   $("live").hidden = true;
-  status(`Done${e.verified ? ", and the checksum matches" : ""}. ${formatBytes(meta.originalSize)} in ${formatTime(secs)}: ${formatBytes(meta.originalSize / secs)} a second.`, "good");
+  status(`Done${e.verified ? ", and the checksum matches" : ""}. ${formatBytes(meta.originalSize)} ${secs < 1 ? "in under a second" : `in ${formatTime(secs)}: ${formatBytes(meta.originalSize / secs)} a second`}.`, "good");
   const box = $("result");
   box.replaceChildren();
   const add = (tag, props) => { const n = Object.assign(document.createElement(tag), props); box.append(n); return n; };

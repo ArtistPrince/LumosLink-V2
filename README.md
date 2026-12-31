@@ -18,7 +18,7 @@
 
 1. Open **[Send](https://lumoslink.vercel.app/send/)** on a laptop or monitor, with brightness at full.
 2. Open **[Receive](https://lumoslink.vercel.app/receive/)** on a phone and press **Start camera**.
-3. On the sender, choose a file or paste some text. It starts playing straight away.
+3. On the sender, pick a **Speed**, then choose a file or paste some text. It starts playing straight away. **Steady** suits most cameras; **Fast** and **Fastest** need a sharp camera held still.
 4. Hold the phone sideways, fill its picture with the code, and keep it still until it says **Done**.
 
 You can join late, look away or come back: any missed piece is replaced by a later one.

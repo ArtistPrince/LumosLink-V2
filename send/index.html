@@ -12,32 +12,46 @@
 <link rel="stylesheet" href="../app/style.css">
 </head>
 <body class="page">
-<header class="top"><a class="brand" href="../"><svg class="logo" viewBox="0 0 543 554.1" width="22" height="22" fill="currentColor" aria-hidden="true"><g transform="translate(-241,789) scale(0.1,-0.1)"><path d="M2410 6513 l0 -1378 103 101 c540 531 1324 986 1984 1153 402 102 850 95 1268 -21 529 -146 1300 -581 1860 -1050 175 -146 212 -184 199 -205 -37 -63 -502 -432 -754 -600 -969 -644 -1785 -844 -2590 -634 -667 174 -1376 581 -1947 1118 l-123 115 0 -1382 0 -1381 1478 4 c1291 3 1491 5 1588 20 1345 194 2240 1124 2355 2446 17 195 7 620 -19 786 -192 1236 -1030 2069 -2262 2249 -217 32 -411 36 -1772 36 l-1368 0 0 -1377z"/><path d="M4945 5906 c-300 -68 -532 -287 -611 -577 -25 -89 -25 -289 0 -378 141 -513 724 -749 1179 -477 405 242 503 778 209 1148 -100 125 -258 229 -417 273 -82 22 -282 29 -360 11z"/></g></svg><span>LumosLink</span></a><nav aria-label="Mode"><a href="../send/" aria-current=page>Send</a><a href="../receive/">Receive</a></nav></header>
+<header class="top"><a class="brand" href="../"><svg class="logo" viewBox="0 0 543 554.1" width="22" height="22" fill="currentColor" aria-hidden="true"><g transform="translate(-241,789) scale(0.1,-0.1)"><path d="M2410 6513 l0 -1378 103 101 c540 531 1324 986 1984 1153 402 102 850 95 1268 -21 529 -146 1300 -581 1860 -1050 175 -146 212 -184 199 -205 -37 -63 -502 -432 -754 -600 -969 -644 -1785 -844 -2590 -634 -667 174 -1376 581 -1947 1118 l-123 115 0 -1382 0 -1381 1478 4 c1291 3 1491 5 1588 20 1345 194 2240 1124 2355 2446 17 195 7 620 -19 786 -192 1236 -1030 2069 -2262 2249 -217 32 -411 36 -1772 36 l-1368 0 0 -1377z"/><path d="M4945 5906 c-300 -68 -532 -287 -611 -577 -25 -89 -25 -289 0 -378 141 -513 724 -749 1179 -477 405 242 503 778 209 1148 -100 125 -258 229 -417 273 -82 22 -282 29 -360 11z"/></g></svg><span>LumosLink</span></a><nav aria-label="Mode"><a href="../send/" aria-current="page">Send</a><a href="../receive/">Receive</a></nav></header>
 <main class="tool" id="setup">
 <h1>Send</h1>
-<div class="tabs" role="tablist">
+<p class="sub">Pick what to send, then point the other device's camera at this screen</p>
+<div class="split">
+<div>
+<div class="tabs" role="tablist" aria-label="What to send">
 <button type="button" role="tab" data-tab="file" aria-selected="true">File</button>
 <button type="button" role="tab" data-tab="text" aria-selected="false">Text</button>
 <button type="button" role="tab" data-tab="test" aria-selected="false">Speed test</button>
 </div>
-<section id="pane-file"><label class="drop" id="drop"><strong>Choose a file</strong><span>Any size. It stays on this device until a camera reads it.</span><input id="file" type="file"></label></section>
-<section id="pane-text" hidden><textarea id="text" rows="7" placeholder="Paste or type the text to send" aria-label="Text to send"></textarea><button type="button" class="go" id="send-text">Send text</button></section>
-<section id="pane-test" hidden><p>Plays test data at each setting for 8 seconds. Open Receive on the other device first: it lists the speed of every setting and marks the fastest.</p><button type="button" class="go" id="run-test">Start speed test</button></section>
-<fieldset class="settings"><legend>Settings</legend>
+<section id="pane-file"><label class="drop" id="drop"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><strong>Choose a file</strong><span>Any size, or drop it here. It stays on this device until a camera reads it.</span><input id="file" type="file"></label></section>
+<section id="pane-text" class="pane" hidden><textarea id="text" rows="7" placeholder="Paste or type the text to send" aria-label="Text to send"></textarea><button type="button" class="go" id="send-text">Send text</button></section>
+<section id="pane-test" class="pane" hidden><p>Plays test data at each setting for 8 seconds. Open Receive on the other device first: it lists the speed of every setting and marks the fastest.</p><button type="button" class="go" id="run-test">Start speed test</button></section>
+<p class="status" id="status" role="status"></p>
+</div>
+<div>
+<fieldset class="presets" id="presets"><legend>Speed</legend>
+<label><input type="radio" name="preset" value="12,20" checked><span><strong>Steady</strong><small>Works with most cameras</small></span></label>
+<label><input type="radio" name="preset" value="16,20"><span><strong>Fast</strong><small>Close up, held still</small></span></label>
+<label><input type="radio" name="preset" value="18,30"><span><strong>Fastest</strong><small>Sharp 1080p camera, phone propped up</small></span></label>
+<label><input type="radio" name="preset" value="24,30"><span><strong>4K</strong><small>Large sharp screen, receiver set to 4K</small></span></label>
+</fieldset>
+<p class="note" id="estimate"></p>
+<details id="advanced"><summary>Fine-tune</summary>
+<div class="settings">
 <label>Density <select id="density"><option value="6">Easy: old or slow cameras</option><option value="9">Steady</option><option value="12" selected>Standard: 1080p camera</option><option value="16">Fast: 1080p, close up</option><option value="18">Maximum for 1080p</option><option value="24">4K camera</option><option value="28">Maximum for 4K</option></select></label>
 <label>Frames a second <select id="fps"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>60</option></select></label>
 <label>Colours <select id="planes"><option value="3" selected>8 colours</option><option value="1">Black and white</option></select></label>
 <label>Protection <select id="rate"><option value="0">Low</option><option value="1" selected>Normal</option><option value="2">High</option><option value="3">Very high</option></select></label>
-</fieldset>
-<p class="note" id="estimate"></p>
+</div></details>
 <p class="warn"><strong>Flashing light:</strong> the code changes colour many times a second. Don't look at it if flashing light affects you.</p>
-<p class="status" id="status" role="status"></p>
+</div>
+</div>
 </main>
 <div id="player" hidden>
 <div id="field"><div id="paper"><canvas id="code" width="16" height="16"></canvas></div></div>
 <div class="bar"><span id="now"></span><button type="button" id="full">Full screen</button><button type="button" id="tune">Settings</button><button type="button" id="stop">Stop</button></div>
 </div>
-<footer class="foot">LumosLink 1.0 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
+<footer class="foot">LumosLink 1.1 · MIT licence · © 2026 Priyansh Singh · based on Decimen Optical Transfer, © 2026 Evan Crawley</footer>
 <script type="module" src="../app/send.js"></script>
 </body>
 </html>
