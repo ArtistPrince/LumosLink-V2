@@ -39,7 +39,7 @@ button.quiet { margin-top: 20px; border-color: var(--line); color: var(--soft); 
 .lead { font-size: 20px; line-height: 1.42; max-width: 30em; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .wall { position: relative; }
-.wall::before, .wall::after { content: ""; position: absolute; left: -50vw; right: -50vw; height: 1px; background: var(--line); }
+.wall::before, .wall::after { content: ""; position: absolute; left: calc(50% - 50vw); right: calc(50% - 50vw); height: 1px; background: var(--line); }
 .wall::before { top: 0; } .wall::after { bottom: 0; }
 .nodes i { position: absolute; z-index: 1; width: 7px; height: 7px; background: var(--ink); }
 .nodes i:nth-child(1) { left: -3px; top: -3px; } .nodes i:nth-child(2) { right: -3px; top: -3px; }
@@ -242,4 +242,4 @@ body.pairing > :is(#setup, .foot) { display: none; }
 .pair-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
 .pair-row input { flex: 1 1 220px; min-height: 52px; padding: 8px 20px; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 26px; }
 @media (max-width: 900px) { #pair { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 0; } .pair-code { width: min(100%, 440px); } }
-.film { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 32px; background: var(--ink); }
+.film { display: block; width: min(100%, 1120px); margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 32px; background: var(--ink); }
