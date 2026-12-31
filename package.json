@@ -1,9 +1,9 @@
 {
   "name": "lumos-link",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "license": "MIT",
-  "description": "Offline file transfer from a screen to a camera. Colour codes, soft decoding, files of any size.",
+  "description": "Send a file straight to another device by QR code or link. Without internet, the screen sends it as light.",
   "author": "Priyansh Singh",
   "type": "module",
   "scripts": {

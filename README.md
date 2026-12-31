@@ -1,47 +1,71 @@
-# LumosLink
+# LumosLink V2
 
-**Transfer files with light.** One screen plays a file as moving colour codes, and another device's camera reads them. No Wi-Fi, Bluetooth, pairing or account.
+**Scan a code. The file is there.** Send a file straight from one device to another over the internet or your own Wi-Fi. With no internet, the screen plays the file as light and the other camera reads it.
 
-**Try it: [lumoslink.vercel.app](https://lumoslink.vercel.app)** (open it on both devices; this site still runs version 1)
+### **[Open LumosLink V2: lumoslink-v2.vercel.app](https://lumoslink-v2.vercel.app)**
 
-- **Works offline.** Open it once with internet and it stays on the device.
-- **No fixed file size limit.** The previous version stopped at 64 MB.
-- **Checked.** Every finished file is compared with its SHA-256 before you save it.
-- **Nothing to install or build.** Plain JavaScript and a 73 KB WebAssembly codec, with no packages.
+[![Watch the 48 second demo](demo-poster.jpg)](https://lumoslink-v2.vercel.app/demo.mp4)
 
-![The Receive page during and after a simulated transfer](docs/pictures/result-transfer.png)
+*[Watch the demo with sound](https://lumoslink-v2.vercel.app/demo.mp4) (48 seconds)*
 
-> [!IMPORTANT]
-> All LumosLink speeds on this page come from a **simulation** of a screen and a phone camera. They have not been measured on real phones yet. The app has a built-in speed test so you can measure your own devices.
+> This is version 2, a separate project. [Version 1](https://github.com/ArtistPrince/LumosLink) sends by light only and stays at [lumoslink.vercel.app](https://lumoslink.vercel.app).
+
+## What it does
+
+- **One scan.** The sender shows an ordinary QR code and a link. Any phone camera opens it.
+- **Straight across.** The file goes from device to device over an encrypted connection. It is never stored on a server.
+- **Switches by itself.** If the connection fails or goes quiet for 12 seconds, light takes over and keeps what already arrived.
+- **Checked.** Every file is compared with its SHA-256 before you save it.
+- **No account, nothing to install.** The page also opens offline after the first visit.
+
+![Choosing a file, then the QR code and link](docs/pictures/v2-pair.png)
 
 ## How to use it
 
-1. Open **[Send](https://lumoslink.vercel.app/send/)** on a laptop or monitor, with brightness at full.
-2. Open **[Receive](https://lumoslink.vercel.app/receive/)** on a phone and press **Start camera**.
-3. On the sender, pick a **Speed**, then choose a file or paste some text. It starts playing straight away. **Steady** suits most cameras; **Fast** and **Fastest** need a sharp camera held still.
-4. Hold the phone sideways, fill its picture with the code, and keep it still until it says **Done**.
+1. On the sending device, open **[Send](https://lumoslink-v2.vercel.app/send/)** and choose a file, or paste text.
+2. On the other device, scan the QR code with the normal camera app, or open the link.
+3. Keep both pages open until the receiver says **Done**, then save the file.
 
-You can join late, look away or come back: any missed piece is replaced by a later one.
+**No internet?** The sender starts the light by itself. On the other device open **[Receive](https://lumoslink-v2.vercel.app/receive/)**, press **Start camera**, and fill the picture with the coloured code. Both devices need to have opened the page once before.
 
-To find the best setting for your devices, open **Send → Speed test** while the phone is on **Receive**. The phone lists the speed of each setting and marks the fastest. If a transfer is slow, see [setup and testing](docs/setup.md#if-it-is-slow).
+![Receiving by network, receiving by light, and done](docs/pictures/v2-receive.png)
+
+## Which way a file goes
+
+| Way | When it is used | What to know |
+|---|---|---|
+| **Same Wi-Fi or hotspot** | Both devices are on it | The file stays on your network. Internet is only needed to connect |
+| **Internet** | The devices are on different networks | Some mobile and office networks block direct connections |
+| **Light** | No internet, or a connection fails | Slower, and the two devices must face each other |
+
+The first two are picked automatically, shortest route first.
+
+```mermaid
+flowchart LR
+  S[Sender] -- "QR code or link" --> R[Receiver]
+  S <-. "short encrypted hello" .-> M[(Mailbox)]
+  M <-.-> R
+  S == "file, direct and encrypted" ==> R
+  S -. "light, if the connection fails" .-> R
+```
 
 > [!WARNING]
-> - **Flashing light:** the code changes colour many times a second. Don't look at it if flashing light affects you.
-> - **Not encrypted:** any camera that can see the sending screen can read the file.
+> - **Flashing light:** the coloured code changes many times a second. Don't look at it if flashing light affects you.
+> - **Light is not encrypted:** any camera that can see the coloured code can read the file.
+> - **The link is the key:** anyone who opens it while you are sending can receive the file.
 
-## New in version 2: the fastest path, picked automatically
+## Speed
 
-The light starts straight away and also carries an introduction. If the two devices can reach each other, the file moves to a direct WebRTC connection. If they can't, or it drops, the light finishes the job and keeps what already arrived.
+**Over the network**, measured between two browsers on one computer:
 
-1. Same Wi-Fi, or one device joined to the other's hotspot
-2. Across the internet, when both networks allow a direct connection
-3. Light only
+| Test | Speed |
+|---|---|
+| Live site, 20 MB file | 2.6 MB/s |
+| Local copy, 40 MB file | about 4 MB/s |
 
-The network path needs the small mailbox in `serve.mjs`, which passes one encrypted answer back to the sender. A static host has no mailbox, so there the app uses light only. The mailbox never gets the file. A public STUN server (Cloudflare) is asked for each device's own address. **Send → Fine-tune → Network** turns all of this off.
+Your own Wi-Fi or internet connection decides the real speed.
 
-In a test with two browsers on one computer, the bare connection moved 13 MB/s and the full pages 4.3 MB/s. It has not been tried between real phones or over real Wi-Fi. To repeat it: `node bench/direct/run.mjs` and `node bench/direct/pages.mjs network` (or `light`, `drop`).
-
-## Results
+**By light**, from a simulation of a screen and a phone camera:
 
 | Simulated setup | Speed | In 10 min | 1 GB takes |
 |---|---|---|---|
@@ -56,25 +80,20 @@ In the same simulated conditions that is about 34 times the original app with a 
 
 ![Speed of the original and new versions in simulation](docs/pictures/result-speed.png)
 
-- **Whole app:** a 4.78 MB picture went through the real send and receive pages with a simulated camera in 2.4 seconds, and arrived identical.
-- **Large files:** 1 GB and 10 GB files were rebuilt correctly with one packet in five thrown away. That check covers the file handling, not the camera.
-- **Harder conditions:** blur, low light and cameras that smooth colour reduce the speed. No wrong data was accepted in any run.
+Full tables and how the simulation works: [results](docs/results.md). Why light has a ceiling: [research](docs/research.md).
 
-Full tables and how the simulation works: [results](docs/results.md).
+> [!IMPORTANT]
+> Nothing here has been measured on real phones yet. The Send page has a speed test for the light on your own devices.
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[File] --> B[Packets and<br>repair packets]
-  B --> C[Error correction]
-  C --> D[Grid of cells<br>in 8 colours]
-  D -. light .-> E[Camera picture]
-  E --> F[Find corners<br>and markers]
-  F --> G[Read green,<br>then red, then blue]
-  G --> H[Repair losses,<br>check SHA-256]
-  H --> I[File]
-```
+**The network path**
+- The QR code holds a one-time secret. Both devices turn it into the same key.
+- They swap two short notes, encrypted with that key, through a small mailbox. The mailbox deletes a note once it is read, or after two minutes.
+- WebRTC then connects them directly. A public STUN server (Cloudflare) tells each device its own address and never sees the file.
+- There is no relay server. When a network blocks direct connections, light is the way through.
+
+**The light path**
 
 | Idea | Why it helps |
 |---|---|
@@ -86,44 +105,46 @@ flowchart LR
 | Repair packets across the whole file | No looping and no signal back to the sender |
 | Large files kept in browser storage, not memory | Removes the 64 MB limit |
 
-More detail: [architecture](docs/architecture.md).
-
-## What light can and can't do
-
-The camera sets the ceiling: pictures a second × cells × bits per cell × what is left after error correction. For a 1080p camera at 30 fps that is about 2.4 MB/s with this design.
-
-Hundreds of megabytes in 5 to 10 minutes is a realistic goal for the web app. Sending 5 to 10 GB in that time would need 8 to 33 MB/s, which is out of reach today for a web page and a phone camera. For files of several GB, use a cable. The published measurements and sources behind this are in [research](docs/research.md).
+Both paths carry the same packets, which is why one can finish what the other started. More detail: [architecture](docs/architecture.md).
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 22 or newer. There is no `npm install` step.
+You need [Node.js](https://nodejs.org) 22 or newer. The app itself has no packages to install.
 
 ```bash
 git clone https://github.com/ArtistPrince/LumosLink-V2.git
 cd LumosLink-V2
-node serve.mjs   # http://localhost:8080
-npm test         # 27 tests
+node serve.mjs   # http://localhost:8080, mailbox included
+npm test         # 29 tests
 ```
 
-If `openssl` is installed, the server also prints an `https` address for phones on the same network. Cameras only open on `https` pages or `localhost`.
+To test whole transfers in two real browsers (needs Chrome):
 
-To host your own copy, serve this folder from any static `https` host. [`vercel.json`](vercel.json) is set up for Vercel; the steps are in [setup](docs/setup.md).
+```bash
+node bench/direct/pages.mjs link   # or linkdrop, stall, network, light, drop
+```
+
+To host it, deploy the folder to Vercel. [`vercel.json`](vercel.json) sets up the pages and the mailbox in `api/`. On a plain static host the app still works, by light only.
 
 ## Project layout
 
 | Path | What is in it |
 |---|---|
 | `index.html`, `send/`, `receive/` | The three pages |
-| `app/` | Page scripts, background workers, styles and the compiled codec |
-| `codec/` | The codec in C. `npm run build:codec` rebuilds it with clang |
-| `tests/` | Automatic tests |
-| `bench/` | The screen and camera simulation, with raw results |
+| `app/link.js`, `app/qr.js` | The network path and the QR code |
+| `app/` | Everything else the pages use, and the compiled light codec |
+| `api/link.js` | The online mailbox |
+| `codec/` | The light codec in C |
+| `tests/`, `bench/` | Automatic tests, browser tests and the light simulation |
 | `docs/` | Setup, results, research and architecture |
-| `sw.js` | Keeps the app on the device. Change `VERSION` when an app file changes |
 
-## Status
+## Not done yet
 
-The codec, file handling and pages are covered by automatic tests and simulation. Real phones and cameras are still to be tested. The parts most likely to need a fix are camera start-up, exposure control and private file storage on particular phones. If you try it, a [bug report](https://github.com/ArtistPrince/LumosLink-V2/issues/new/choose) with your devices and speed test results is very useful.
+- **Real phones.** Transfers are tested between desktop browsers only.
+- **Turning a hotspot on from the app.** A web page can't do this. It needs Android and iPhone apps. Until then, turn the hotspot on yourself and join it from the other device.
+- **A relay** for networks that block direct connections.
+
+If you try it, a [bug report](https://github.com/ArtistPrince/LumosLink-V2/issues/new/choose) with your devices is very useful.
 
 ## Credits
 

@@ -248,7 +248,7 @@ function finish(e) {
   closeCamera();
   keepAwake(false);
   const secs = (performance.now() - firstData) / 1000;
-  $("live").hidden = true;
+  $("live").hidden = $("steps").hidden = true;
   status(`Done${e.verified ? ", and the checksum matches" : ""}. ${formatBytes(meta.originalSize)} ${secs < 1 ? "in under a second" : `in ${formatTime(secs)}: ${formatBytes(meta.originalSize / secs)} a second`}.`, "good");
   const box = $("result");
   box.replaceChildren();

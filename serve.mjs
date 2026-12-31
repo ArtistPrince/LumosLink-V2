@@ -10,8 +10,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC = /^\/(index\.html|sw\.js|manifest\.webmanifest|lumos_logo\.svg|[a-z0-9-]+\.png|(app|send|receive)(\/.*)?)?$/;
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const PUBLIC = /^\/(index\.html|sw\.js|manifest\.webmanifest|lumos_logo\.svg|demo\.(?:mp4|vtt)|demo-poster\.jpg|[a-z0-9-]+\.png|(app|send|receive)(\/.*)?)?$/;
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8", ".webmanifest": "application/manifest+json" };
 
 // Mailbox for the network path. It holds one short encrypted answer per transfer, for two minutes, in memory.
 const boxes = new Map();

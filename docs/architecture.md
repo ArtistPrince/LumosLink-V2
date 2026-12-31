@@ -13,12 +13,18 @@ grid of tiles, 8 colours                             | blue layer, green and red
 screen  ~ ~ ~ ~ ~ ~ ~ light ~ ~ ~ ~ ~ ~ ~ ~ ~ >      | store, repair, SHA-256 -> file
 ```
 
+## Two paths, one stream of packets
+
+The drawing above is the light path. The network path (`app/link.js`) carries the same numbered packets over WebRTC, so either path can finish what the other began. The receiver tells the sender which blocks it already has, and those are skipped. The two devices are introduced by a QR code or link, or by the light itself, through a mailbox (`api/link.js` online, `serve.mjs` locally) that only holds short encrypted notes.
+
 ## Files
 
 | Path | Job |
 |---|---|
 | `send/`, `receive/`, `index.html` | the three pages |
 | `app/send.js`, `app/receive.js` | screen timing, camera, speed display |
+| `app/link.js`, `app/qr.js` | the network path, and the QR code that starts it |
+| `api/link.js` | the online mailbox |
 | `app/plan.js` | how a file maps to blocks, symbols and packet numbers |
 | `app/sender-core.js`, `app/send-worker.js` | makes frames in the background |
 | `app/decode-worker.js` | turns camera pictures into packets, 2 to 6 copies in parallel |
@@ -63,11 +69,11 @@ The sender reads only the parts it needs. The receiver writes to the browser's p
 
 ## Safety
 
-- Nothing is encrypted. Any camera that sees the screen can read the file.
+- The network path is encrypted. Light is not: any camera that sees the screen can read the file.
 - The code flashes. The send page warns about it.
 - File names come from the sender. Treat a received file like one from an unknown source.
 
 ## Tested, and not tested
 
-- **Tested:** 19 automatic tests, a whole file through both pages in a page emulator, and the simulation in [results](results.md).
+- **Tested:** 29 automatic tests, transfers between two real browsers, a whole file through both pages in a page emulator, and the simulation in [results](results.md).
 - **Not tested yet:** real phones, real cameras, and a real browser. The parts most likely to need a fix are camera start-up, exposure control and private file storage on particular phones.
