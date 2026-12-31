@@ -2,6 +2,8 @@
 
 **Transfer files with light.** One screen plays a file as moving colour codes, and another device's camera reads them. No Wi-Fi, Bluetooth, pairing or account.
 
+**Try it: [lumoslink.vercel.app](https://lumoslink.vercel.app)** (open it on both devices)
+
 - **Works offline.** Open it once with internet and it stays on the device.
 - **No fixed file size limit.** The previous version stopped at 64 MB.
 - **Checked.** Every finished file is compared with its SHA-256 before you save it.
@@ -14,8 +16,8 @@
 
 ## How to use it
 
-1. Open **Send** on a laptop or monitor, with brightness at full.
-2. Open **Receive** on a phone and press **Start camera**.
+1. Open **[Send](https://lumoslink.vercel.app/send/)** on a laptop or monitor, with brightness at full.
+2. Open **[Receive](https://lumoslink.vercel.app/receive/)** on a phone and press **Start camera**.
 3. On the sender, choose a file or paste some text. It starts playing straight away.
 4. Hold the phone sideways, fill its picture with the code, and keep it still until it says **Done**.
 
