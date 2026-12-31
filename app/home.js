@@ -39,13 +39,26 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
   }, 260);
 }
 
-const PACES = [["Works with most cameras", 0.63], ["Close up, held still", 1.29], ["Sharp 1080p camera, phone propped up", 1.96]];
-for (const r of document.querySelectorAll("[name=pace]")) r.addEventListener("change", () => {
-  const [name, speed] = PACES[r.value], time = (mb) => { const s = (mb * 1.05) / speed; return s < 600 ? formatTime(s < 60 ? Math.max(1, Math.round(s)) + 0 : s).replace(".0 s", " s") : `${Math.round(s / 60)} min`; };
+// Speeds, each with where it comes from. more: extra data the way needs, on average.
+const SIM = "From a simulation with a 1080p camera. The Send page has a speed test for your own devices.";
+const SPEEDS = {
+  wifi: [["Both devices on one network", "4.3", "orange", 1, "Measured between two browsers on one computer. A real hotspot or Wi-Fi may be slower, and hasn't been measured yet."]],
+  net: [["With a 20 Mbit/s upload", "2.5", "lilac", 1, "An example, not a measurement: 20 Mbit/s is 2.5 MB a second at best. The sender's upload speed usually sets the pace."]],
+  light: [["Works with most cameras", "0.63", "lime", 1.05, SIM], ["Close up, held still", "1.29", "lime", 1.05, SIM], ["Sharp 1080p camera, phone propped up", "1.96", "lime", 1.05, SIM]],
+};
+const chosen = (name) => document.querySelector(`[name=${name}]:checked`).value;
+function showSpeed() {
+  const by = chosen("by"), [name, speed, colour, more, from] = SPEEDS[by][by === "light" ? chosen("pace") : 0];
+  const time = (mb) => { const s = Math.max(1, Math.round((mb * more) / speed)); return s < 60 ? `${s} s` : s < 600 ? formatTime(s) : `${Math.round(s / 60)} min`; };
+  $("paces").hidden = by !== "light";
   $("pace-name").textContent = name;
-  $("pace-speed").textContent = speed.toFixed(2);
+  $("pace-speed").textContent = speed;
+  $("pace-card").style.background = `var(--${colour})`;
+  $("pace-from").textContent = from;
   for (const [id, mb] of [["a", 5], ["b", 100], ["c", 1000]]) $(`pace-${id}`).textContent = time(mb);
-});
+}
+for (const r of document.querySelectorAll("[name=by], [name=pace]")) r.addEventListener("change", showSpeed);
+showSpeed(); // the browser may have kept an earlier choice
 
 // Says which ways are really open on this copy of the page
 fetch(new URL("../link/", import.meta.url), { cache: "no-store" }).then((r) => r.status === 204, () => false).then((ok) => {

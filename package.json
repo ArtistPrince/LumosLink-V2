@@ -1,7 +1,7 @@
 {
   "name": "lumos-link",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.2.1",
   "license": "MIT",
   "description": "Send a file straight to another device by QR code or link. Without internet, the screen sends it as light.",
   "author": "Priyansh Singh",

@@ -60,13 +60,14 @@
 <article class="fact" style="--k:var(--card)"><h3>Light can be seen by others</h3><p>That's only true for light, which isn't encrypted. The QR code and link are private to whoever has them.</p><svg viewBox="0 0 300 104" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="M0 52Q84-52 168 52Q84 156 0 52z"/><circle cx="84" cy="52" r="27" fill="#fff"/><circle cx="84" cy="52" r="12"/></svg></article>
 </div>
 
-<h2 class="head">How fast is light?</h2>
-<fieldset class="pick" aria-label="Speed setting"><label><input type="radio" name="pace" value="0" checked><span>Steady</span></label><label><input type="radio" name="pace" value="1"><span>Fast</span></label><label><input type="radio" name="pace" value="2"><span>Fastest</span></label></fieldset>
+<h2 class="head">How fast is Lumos?</h2>
+<fieldset class="pick" aria-label="How the file is sent"><label><input type="radio" name="by" value="wifi" checked><span>Hotspot or Wi-Fi</span></label><label><input type="radio" name="by" value="net"><span>Internet</span></label><label><input type="radio" name="by" value="light"><span>Light</span></label></fieldset>
+<fieldset class="pick small" id="paces" aria-label="Speed of the light" hidden><label><input type="radio" name="pace" value="0" checked><span>Steady</span></label><label><input type="radio" name="pace" value="1"><span>Fast</span></label><label><input type="radio" name="pace" value="2"><span>Fastest</span></label></fieldset>
 <div class="speedy" aria-live="polite">
-<div><h3 id="pace-name">Works with most cameras</h3><p class="big"><span id="pace-speed">0.63</span> <small>MB a second</small></p></div>
-<div><h3>How long that takes</h3><dl><div><dt>A 5 MB photo</dt><dd id="pace-a">8 s</dd></div><div><dt>A 100 MB video</dt><dd id="pace-b">2 min 47 s</dd></div><div><dt>A 1 GB film</dt><dd id="pace-c">28 min</dd></div></dl></div>
+<div id="pace-card"><h3 id="pace-name">Both devices on one network</h3><p class="big"><span id="pace-speed">4.3</span> <small>MB a second</small></p></div>
+<div><h3>How long that takes</h3><dl><div><dt>A 5 MB photo</dt><dd id="pace-a">1 s</dd></div><div><dt>A 100 MB video</dt><dd id="pace-b">23 s</dd></div><div><dt>A 1 GB film</dt><dd id="pace-c">3 min 53 s</dd></div></dl></div>
 </div>
-<p class="under">From a simulation with a 1080p camera, not measured on phones yet. The Send page has a speed test for your own devices.</p>
+<p class="under" id="pace-from">Measured between two browsers on one computer. A real hotspot or Wi-Fi may be slower, and hasn't been measured yet.</p>
 
 <section class="end"><div class="tiles" id="wall2" aria-hidden="true"></div><div><h2>Got a screen and a camera?</h2><p>That's everything you need.</p><div class="actions"><a class="go" href="./send/">Send a file</a><a class="alt" href="./receive/">Receive a file</a></div></div></section>
 </main>

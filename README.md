@@ -62,16 +62,15 @@ flowchart LR
 > - **Light is not encrypted:** any camera that can see the coloured code can read the file.
 > - **The link is the key:** anyone who opens it while you are sending can receive the file.
 
-## Speed
+## How fast is Lumos?
 
-**Over the network**, measured between two browsers on one computer:
-
-| Test | Speed |
-|---|---|
-| Live site, 20 MB file | 2.6 MB/s |
-| Local copy, 40 MB file | about 4 MB/s |
-
-Your own Wi-Fi or internet connection decides the real speed.
+| Way | Speed | Where the number comes from |
+|---|---|---|
+| **Hotspot or Wi-Fi** | about 4 MB/s | Two browsers on one computer. A real hotspot or Wi-Fi may be slower |
+| **Internet** | 2.5 MB/s with a 20 Mbit/s upload | An example. The sender's upload speed usually sets the pace |
+| **Light, Steady** | 0.63 MB/s | Simulation |
+| **Light, Fast** | 1.29 MB/s | Simulation |
+| **Light, Fastest** | 1.96 MB/s | Simulation |
 
 **By light**, from a simulation of a screen and a phone camera:
 
